@@ -10,3 +10,6 @@ profiles/
 # generated brand art (run --fetch-art) and its downloaded sources
 tiles/
 build/logos/
+
+# assistant/dev tooling
+.claude/
