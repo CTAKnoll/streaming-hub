@@ -7,7 +7,7 @@
   "author": "Jacopo De Rosa",
   "repository": {
     "type": "git",
-    "url": "https://github.com/CHANGEME/htpc-kiosk-launcher.git"
+    "url": "https://github.com/JacopoDeRosa/htpc-kiosk-launcher.git"
   },
   "main": "main.js",
   "scripts": {
