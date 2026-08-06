@@ -1,5 +1,16 @@
 # Releasing
 
+## Dev & diagnostic flags
+
+| Flag / script | What it does |
+|---|---|
+| `--dev` (`npm run dev`) | Windowed, non-kiosk, DevTools open |
+| `--smoke` (`npm run smoke`) | Headless self-check: preload bridge, tile build, art loads; exits 0/1 |
+| `--diag-launch` (`npm run diag`) | End-to-end launch test (spawns the first configured service, kills it, verifies return tracking) |
+| `--fetch-art [--force]` (`npm run art`) | Generate tile/backdrop art into the config dir |
+| `--shot [path]` (`npm run shot`) | Headless 1080p screenshot of the tile screen (docs/screenshot.png by default) |
+| `HTPC_CONFIG=<path>` | Use an alternate config file (all modes) |
+
 ## Build
 
 ```

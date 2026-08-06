@@ -115,27 +115,11 @@ triggers = scroll, Back = Escape (exits video fullscreen). Point `controllerHelp
 and the shell manages its lifecycle. Disable its emulation (its own toggle combo) before
 gaming — it fights Big Picture.
 
-## Kiosk hardening (optional, manual)
+## Full kiosk setup
 
-1. `--app` mode (no URL bar) is already the default containment.
-2. **Edge URL allowlist** for deliberate wandering — registry under
-   `HKLM\SOFTWARE\Policies\Microsoft\Edge`:
-
-   ```reg
-   Windows Registry Editor Version 5.00
-
-   [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
-   "URLBlocklist"="[\"*\"]"
-   "URLAllowlist"="[\"netflix.com\",\"nflxvideo.net\",\"nflximg.net\",\"nflxext.com\",\"primevideo.com\",\"amazon.com\",\"media-amazon.com\",\"amazonvideo.com\",\"aiv-cdn.net\",\"aiv-delivery.net\"]"
-   ```
-
-   Expect to iterate — every service adds auth/CDN hosts. Build the list empirically with
-   DevTools before locking it in.
-3. **Kiosk account** — dedicated non-admin Windows user, auto-login (`netplwiz`), shortcut
-   to the exe in `shell:startup`, taskbar auto-hide, notifications off.
-
-The shell ignores Alt+F4 at the tile screen and reclaims focus stolen by notifications, so
-the kiosk user can't strand it accidentally.
+To turn the PC into a true appliance — auto-login kiosk account, boot-to-launcher, and an
+Edge URL allowlist so nobody can wander off the services — follow
+[docs/KIOSK.md](docs/KIOSK.md).
 
 ## Troubleshooting
 
@@ -151,15 +135,6 @@ the kiosk user can't strand it accidentally.
   retries automatically — just let it finish.
 - **Config edits ignored:** invalid JSON falls back to defaults with an on-screen notice.
   A UTF-8 BOM (some editors) is tolerated.
-
-Dev/diagnostic flags: `--dev` (windowed + DevTools), `--smoke` (headless self-check),
-`--diag-launch` (end-to-end launch test), `--fetch-art [--force]`, `--shot [path]`
-(headless screenshot). `HTPC_CONFIG=<path>` overrides the config location.
-
-## Building & releasing
-
-See [docs/RELEASING.md](docs/RELEASING.md) — including free/cheap code-signing options
-(SignPath Foundation, Certum OSS).
 
 ## Trademarks
 
