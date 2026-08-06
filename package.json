@@ -1,0 +1,26 @@
+{
+  "name": "htpc-kiosk-launcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Streaming-first kiosk launcher for a living-room Windows PC — full-resolution DRM via Edge, controller-only, Steam Big Picture included",
+  "license": "MIT",
+  "author": "Jacopo De Rosa",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CHANGEME/htpc-kiosk-launcher.git"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "smoke": "electron . --smoke",
+    "diag": "electron . --diag-launch",
+    "art": "electron . --fetch-art",
+    "shot": "electron . --shot",
+    "pack": "electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/node_modules($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.2.0",
+    "electron": "^43.3.0"
+  }
+}

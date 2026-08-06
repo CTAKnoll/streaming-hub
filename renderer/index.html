@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:; connect-src 'none'" />
+  <title>HTPC Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="backdrops" aria-hidden="true">
+    <div class="backdrop" id="bdA"></div>
+    <div class="backdrop" id="bdB"></div>
+  </div>
+  <div id="ambient" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+
+  <header id="header">
+    <div id="greeting">Good evening</div>
+    <div id="clockwrap">
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="grid" role="list" aria-label="Streaming services"></div>
+    <div id="empty" class="hidden">
+      <div class="empty-title">Nothing here yet</div>
+      <div class="empty-sub">Add services to <span class="mono">config.json</span> and restart</div>
+    </div>
+  </main>
+
+  <footer id="footer">
+    <div class="hints">
+      <span class="hint">
+        <svg class="glyph dpad" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        Browse
+      </span>
+      <span class="hint">
+        <span class="pad-btn a">A</span>
+        <span id="hintAction">Open</span>
+      </span>
+      <span class="hint faint hidden" id="quitHint">
+        <span class="pad-btn small">☰</span><span class="plus">+</span><span class="pad-btn small">⧉</span>
+        Hold to exit
+      </span>
+    </div>
+    <div id="padStatus">
+      <span class="pad-dot" id="padDot"></span>
+      <span id="padName">No controller</span>
+    </div>
+  </footer>
+
+  <div id="overlay" class="hidden" aria-hidden="true">
+    <div id="launchBox">
+      <div class="spinner" id="spinner"></div>
+      <div id="launchLabel">Netflix</div>
+      <div class="overlay-sub" id="launchSub">Opening in Microsoft Edge</div>
+    </div>
+    <div id="quitBox">
+      <div class="ringwrap">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-track" cx="60" cy="60" r="52" />
+          <circle class="ring-fill" id="quitRing" cx="60" cy="60" r="52" />
+        </svg>
+        <div class="ring-icon">⏻</div>
+      </div>
+      <div class="overlay-title">Exiting to desktop</div>
+      <div class="overlay-sub">Keep holding · release to cancel</div>
+    </div>
+  </div>
+
+  <div id="resume" aria-hidden="true"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="previewBadge" class="hidden">UI preview · launches simulated</div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

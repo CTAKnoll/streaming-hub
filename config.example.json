@@ -1,0 +1,27 @@
+{
+  "escapeCombo": "F11",
+  "returnCombo": "F10",
+  "controllerHelper": "C:\\htpc\\gopher360\\Gopher360.exe",
+  "edgePath": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "profileRoot": "",
+  "sounds": true,
+  "controllerQuit": true,
+  "services": [
+    { "id": "netflix", "label": "Netflix", "url": "https://www.netflix.com" },
+    { "id": "prime", "label": "Prime Video", "url": "https://www.primevideo.com" },
+    { "id": "youtube", "label": "YouTube", "url": "https://www.youtube.com" },
+    { "id": "crunchyroll", "label": "Crunchyroll", "url": "https://www.crunchyroll.com" },
+    { "id": "raiplay", "label": "RaiPlay", "url": "https://www.raiplay.it" },
+    { "id": "nowtv", "label": "NOW", "url": "https://www.nowtv.it" },
+    { "id": "plex", "label": "Plex", "url": "https://app.plex.tv/desktop" },
+    {
+      "id": "steam",
+      "label": "Steam",
+      "type": "app",
+      "exec": "C:\\Program Files (x86)\\Steam\\steam.exe",
+      "args": ["-bigpicture"],
+      "watchWindow": "Big Picture",
+      "subtitle": "Starting Big Picture"
+    }
+  ]
+}

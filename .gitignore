@@ -1,0 +1,12 @@
+# dependencies / build output
+node_modules/
+dist/
+npm-debug.log*
+
+# personal machine state — the app generates these; never commit them
+config.json
+profiles/
+
+# generated brand art (run --fetch-art) and its downloaded sources
+tiles/
+build/logos/
