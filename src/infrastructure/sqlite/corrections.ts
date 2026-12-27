@@ -50,7 +50,9 @@ const columns = {
   import_run: 'import_run_id', import_record: 'import_record_id', manual_assertion: 'assertion_id',
 } as const;
 
-/** Reconcile only the causal suffix changed by this ledger action. Never retract unrelated/manual intent. */
+/** Reconcile only the causal suffix changed by this ledger action. Never retract unrelated/manual intent.
+ * Granular event/viewing/stream corrections do not synthesize replacement seeds or
+ * reconstruct partially affected launch progress; ambiguous compensation needs an explicit pointer command. */
 function reconcile(db: SqliteDatabase, correctionsId: string, atMs: number, launchId: string | null) {
   for (const row of db.prepare(`SELECT DISTINCT viewer_set_id,scope_work_id FROM resume_pointer_transition ORDER BY viewer_set_id,scope_work_id`).all()) {
     const set = String(row.viewer_set_id), scope = String(row.scope_work_id);
@@ -99,7 +101,19 @@ function reconcile(db: SqliteDatabase, correctionsId: string, atMs: number, laun
       if (!effective.included || !set || set === ctx.viewerSetId) continue;
       const next = JSON.parse(String(row.next_pointer_json)) as MediaTarget;
       const prior = pointer(db,set,next.scopeWorkId);
-      if (prior.id === null) writePointer(db,set,next.scopeWorkId,null,next,
+      // A correction may have retracted this very seed. Only restore through a
+      // contiguous suffix of this launch's corrections; any intervening manual
+      // or independent transition is intentional state, including a reset.
+      const history: Array<Record<string, unknown>> = prior.id !== null && prior.target === null && prior.reason === 'correction' &&
+        prior.launchId === launchId ? db.prepare(`SELECT reason_code,launch_id,event_id,next_pointer_json
+          FROM resume_pointer_transition WHERE viewer_set_id=? AND scope_work_id=? ORDER BY seq DESC`)
+          .all(set,next.scopeWorkId) : [];
+      const seed = history.findIndex(t => t.reason_code !== 'correction' || t.launch_id !== launchId ||
+        (t.event_id && t.next_pointer_json));
+      const restored = seed >= 0 && history[seed].reason_code === 'correction' &&
+        history[seed].launch_id === launchId && history[seed].event_id === ctx.eventId &&
+        history[seed].next_pointer_json === row.next_pointer_json;
+      if (prior.id === null || restored) writePointer(db,set,next.scopeWorkId,prior.id,next,
         {reason:'correction',atMs,correctionId:correctionsId,launchId,eventId:ctx.eventId});
     }
   }
