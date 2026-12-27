@@ -21,9 +21,7 @@ jobs:
       - run: npm run smoke
       - run: npm run pack
       - name: Packaged app SQLite and preload smoke (disposable data)
-        run: |
-          $proc = Start-Process -FilePath 'dist/htpc-kiosk-launcher-win32-x64/htpc-kiosk-launcher.exe' -ArgumentList '--smoke' -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
+        run: node build/run-smoke.js dist/htpc-kiosk-launcher-win32-x64/htpc-kiosk-launcher.exe
       - run: Compress-Archive -Path dist/htpc-kiosk-launcher-win32-x64 -DestinationPath htpc-kiosk-launcher-win-x64.zip
       - uses: actions/upload-artifact@v4
         with:

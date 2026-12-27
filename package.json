@@ -13,7 +13,7 @@
   "scripts": {
     "start": "npm run build && electron .",
     "dev": "npm run build && electron . --dev",
-    "smoke": "npm run build && electron . --smoke",
+    "smoke": "npm run build && node build/run-smoke.js",
     "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/src($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
     "typecheck": "tsc --noEmit",
     "build": "tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js",

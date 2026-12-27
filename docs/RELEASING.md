@@ -5,7 +5,7 @@
 | Flag / script | What it does |
 |---|---|
 | `--dev` (`npm run dev`) | Windowed, non-kiosk, DevTools open |
-| `--smoke` (`npm run smoke`) | Headless self-check: preload bridge, tile build, art loads; exits 0/1 |
+| `npm run smoke` | Hidden-window self-check: SQLite and preload bridge; exits 0/1 |
 | `--diag-launch` (`npm run diag`) | End-to-end launch test (spawns the first configured service, kills it, verifies return tracking) |
 | `--fetch-art [--force]` (`npm run art`) | Generate tile/backdrop art into the config dir |
 | `--shot [path]` (`npm run shot`) | Headless 1080p screenshot of the tile screen (docs/screenshot.png by default) |
@@ -15,7 +15,7 @@
 
 ```
 npm ci
-npm run smoke     # headless self-check (bridge, tiles, art)
+npm run smoke     # hidden-window self-check (SQLite and preload bridge)
 npm run pack      # -> dist/htpc-kiosk-launcher-win32-x64/
 ```
 

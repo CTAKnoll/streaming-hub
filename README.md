@@ -18,7 +18,7 @@ npm run pack
 npm start
 ```
 
-The smoke path uses disposable storage and does not launch providers. The Windows manual-build workflow does not publish a release. On Linux GUI smoke may require a permitted graphical/session environment. Do not run with weakened Electron sandbox settings. `test:electron-db` validates the actual Electron runtime independently of GUI startup.
+The smoke runner uses disposable storage and does not launch providers. To check the packaged Windows build after `npm run pack`, run `node build/run-smoke.js dist/htpc-kiosk-launcher-win32-x64/htpc-kiosk-launcher.exe`. The Windows manual-build workflow does not publish a release. On Linux GUI smoke may require a permitted graphical/session environment. Do not run with weakened Electron sandbox settings. `test:electron-db` validates the actual Electron runtime independently of GUI startup.
 
 ## M1 behavior and limits
 
