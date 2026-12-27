@@ -24,7 +24,7 @@ Select **Import history for …** in Settings and choose a file you are authoriz
 
 ## Backup, restore, export
 
-The app attempts an online SQLite backup at startup and at most once per UTC day while open. Verified snapshots go in the app-data `backups/` folder, retaining seven daily files. Migration from schema 1 preserves a separate verified pre-upgrade copy. Backups contain **private viewing data and local settings**, not a portable export. Do not put backups in a shared or cloud-synced location. Restrict archive access using OS permissions.
+The app schedules an online SQLite backup two seconds after startup and checks hourly while open. It keeps one verified snapshot per UTC day and retries on later hourly ticks after a failure. Smoke mode does not run the scheduler. Verified snapshots go in the app-data `backups/` folder, retaining seven daily files. Migration from schema 1 preserves a separate verified pre-upgrade copy. Backups contain **private viewing data and local settings**, not a portable export. Do not put backups in a shared or cloud-synced location. Restrict archive access using OS permissions.
 
 To test backups independently, build and use **disposable** directories and files first. Close the app, all other hub instances and DB tools before using either administrative command:
 
@@ -35,4 +35,4 @@ node build/history-ops.cjs restore /absolute/path/hub.sqlite /absolute/path/snap
 
 Restore verifies the original and candidate, retains a verified original file beside the DB, preserves current recording choices with fresh revisions, invalidates pairing/bindings and clears disposable catalog cache. Stop if a WAL/SHM/journal file suggests another owner or a pending recovery; do not delete sidecars to force a restore. A removed or stale pairing must be separately re-authorized; this milestone does not ship live pairing.
 
-**Export private history** opens the native save dialog and never overwrites an existing file. JSON includes schema version, millisecond units and allowlisted viewing, import, provenance, rating and pointer fields. Browser directories, provider credentials, bridge credentials and raw pairing data are omitted. It still contains household history and is not safe to share as a diagnostic. Export is not a database backup or re-import format.
+**Export private history** opens the native save dialog and never overwrites an existing file. JSON includes the export-format version, millisecond units and allowlisted viewing, import, provenance, rating and pointer fields. Browser directories, provider credentials, bridge credentials and raw pairing data are omitted. It still contains household history and is not safe to share as a diagnostic. Export is not a database backup or re-import format.
