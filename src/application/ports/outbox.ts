@@ -1,8 +1,7 @@
 import type {EventAck, RecordingPermission, WireEvent} from '../../domain/observation';
 
-export type Capture = Omit<WireEvent, never> extends infer E
-  ? E extends WireEvent ? Omit<E, 'sequence' | 'eventId' | 'protocolVersion'> : never
-  : never;
+type WithoutDeliveryFields<E> = E extends WireEvent ? Omit<E, 'sequence' | 'eventId' | 'protocolVersion'> : never;
+export type Capture = WithoutDeliveryFields<WireEvent>;
 export type PendingEvent = {revision: string; event: WireEvent};
 export type QueueLimits = {events: number; bytes: number; ageMs: number};
 export interface Outbox {
