@@ -30,8 +30,17 @@ else{
   composition=compose(win,__dirname,data,SMOKE);
   await win.loadFile(join(__dirname,'renderer','index.html'));
   if(SMOKE){
-   const result=await win.webContents.executeJavaScript('(async()=>({bridge:!!window.hub,viewers:await window.hub.viewer.list(),services:await window.hub.service.list(),invalid:await window.hub.launch.start({serviceId:"netflix",url:"file:///test"})}))()');
-   if(!result.bridge||!result.viewers.ok||!result.services.ok||result.invalid.ok)throw new Error('Smoke assertions failed');
+    const result=await win.webContents.executeJavaScript(`(async()=>({
+      bridge:!!window.hub,viewers:await window.hub.viewer.list(),services:await window.hub.service.list(),
+      invalid:await window.hub.launch.start({serviceId:"netflix",url:"file:///test"}),
+      recent:await window.hub.history.recent(),recording:await window.hub.recording.get(),
+      invalidExport:await window.hub.history.export({path:"file:///test"}),
+      review:await window.hub.review.targets()
+    }))()`);
+    if(!result.bridge||!result.viewers.ok||!result.services.ok||result.invalid.ok||!result.recent.ok||
+      result.recent.value!==null||!result.recording.ok||result.recording.value.enabled||
+      result.recording.value.bridgeActive||result.invalidExport.ok||!result.review.ok||result.review.value.length)
+      throw new Error('Smoke assertions failed');
    app.once('will-quit',()=>console.log('[smoke] SQLite and validated preload handlers passed'));
    app.quit();return;
   }

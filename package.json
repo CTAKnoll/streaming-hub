@@ -14,19 +14,22 @@
     "start": "npm run build && electron .",
     "dev": "npm run build && electron . --dev",
     "smoke": "npm run build && node build/run-smoke.js",
-    "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/src($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
+    "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/compiled/src/extension($|/)\" --ignore \"^/extension-lab($|/)\" --ignore \"^/src($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
     "typecheck": "tsc --noEmit",
     "build": "tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js",
     "test:unit": "tsc && node --test compiled/tests/unit/*.test.js",
     "test:integration": "tsc && node --test compiled/tests/integration/*.test.js",
     "test:contract": "npm run test:unit && npm run test:integration",
-    "test:electron-db": "node build/run-electron-db-check.js"
+    "test:electron-db": "node build/run-electron-db-check.js",
+    "build:extension-lab": "node build/build-extension-lab.cjs",
+    "observation:lab": "node compiled/tests/support/observation-lab.js"
   },
   "devDependencies": {
     "@electron/packager": "20.2.0",
     "@types/jsdom": "27.0.0",
     "@types/node": "24.10.1",
     "electron": "43.10.1",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.5",
     "jsdom": "27.2.0",
     "typescript": "5.9.3"

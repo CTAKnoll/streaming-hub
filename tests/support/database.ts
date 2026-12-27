@@ -7,5 +7,5 @@ export function temporaryDatabase() {
   const directory = mkdtempSync(join(tmpdir(), 'hub-db-'));
   const file = join(directory, 'test.sqlite');
   const db = openDatabase(file);
-  return { db, file, cleanup: () => { if (db.open) db.close(); rmSync(directory, { recursive: true, force: true }); } };
+  return { db, file, directory, cleanup: () => { if (db.open) db.close(); rmSync(directory, { recursive: true, force: true }); } };
 }

@@ -64,8 +64,24 @@ export function openDatabase(file: string, migrationSql?: string): SqliteDatabas
 export async function backupBeforeMigration(db: SqliteDatabase, destination: string): Promise<void> {
   if (existsSync(destination)) throw new Error('Backup destination already exists');
   await db.backup(destination);
-  const copy = new SqliteDatabase(destination, { readonly: true, fileMustExist: true });
+  const copy = new SqliteDatabase(destination, { fileMustExist: true });
+  try {
+    // Make the backup portable as a single file, without WAL/SHM sidecars.
+    if (copy.pragma('journal_mode = DELETE',{simple:true})!=='delete') throw new Error('Unable to finalize backup snapshot');
+    verify(copy);
+  } finally { copy.close(); }
+}
+
+/** Validate an existing current-version snapshot without opening it for writes. */
+export function verifySnapshot(file: string): void {
+  const copy = new SqliteDatabase(file, {readonly:true,fileMustExist:true});
   try { verify(copy); } finally { copy.close(); }
+}
+
+/** Offline-only verification of a database that may carry a WAL-mode header. */
+export function verifyClosedDatabase(file: string): void {
+  const database = new SqliteDatabase(file, {fileMustExist:true});
+  try { verify(database); } finally { database.close(); }
 }
 
 export function immediateTransaction<T>(db: SqliteDatabase, action: () => T): T {

@@ -52,7 +52,8 @@ export class Viewers {
       return ok(this.viewer({...row,archived_at_ms:row.archived_at_ms ?? this.now()}));
     }).immediate();
   }); }
-  async resolve(ids: readonly ViewerId[]): Promise<Result<ViewerSet>> { return this.run(() => {
+  async resolve(ids: readonly ViewerId[]): Promise<Result<ViewerSet>> { return this.resolveNow(ids); }
+  private resolveNow(ids: readonly ViewerId[]): Result<ViewerSet> { return this.run(() => {
     if (!Array.isArray(ids) || ids.length === 0 || ids.some(id => !ViewerIdSchema.safeParse(id).success)) return fail('INVALID_INPUT','A nonempty list of valid viewer IDs is required');
     const members = [...new Set(ids)].sort();
     return this.db.transaction((): Result<ViewerSet> => {
@@ -69,6 +70,18 @@ export class Viewers {
       const set = this.getSet(row.id); if (!set) throw new Error('Missing set');
       return ok(set);
     }).immediate();
+  }); }
+  selectWithCorrection(ids: readonly ViewerId[], apply: (set: ViewerSet)=>void): Result<Selection> { return this.run(() => {
+    const result = this.db.transaction((): Result<Selection> => {
+      const selected=this.resolveNow(ids);
+      if(!selected.ok)return selected;
+      apply(selected.value);
+      this.db.prepare('INSERT INTO app_setting(key,value_json,updated_at_ms) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at_ms=excluded.updated_at_ms')
+        .run(KEY,JSON.stringify(selected.value.id),this.now());
+      return ok({set:selected.value,confirmed:true});
+    }).immediate();
+    if(result.ok)this.confirmedId=result.value.set?.id??null;
+    return result;
   }); }
   private readSelection(): ViewerSet | null {
     const row = this.db.prepare('SELECT value_json FROM app_setting WHERE key=?').get(KEY) as {value_json:string}|undefined;

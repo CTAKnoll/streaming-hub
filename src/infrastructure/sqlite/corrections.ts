@@ -51,12 +51,12 @@ const columns = {
 } as const;
 
 /** Reconcile only the causal suffix changed by this ledger action. Never retract unrelated/manual intent. */
-function reconcile(db: SqliteDatabase, correctionsId: string, atMs: number) {
-  for (const row of db.prepare(`SELECT viewer_set_id,scope_work_id FROM resume_pointer ORDER BY viewer_set_id,scope_work_id`).all()) {
+function reconcile(db: SqliteDatabase, correctionsId: string, atMs: number, launchId: string | null) {
+  for (const row of db.prepare(`SELECT DISTINCT viewer_set_id,scope_work_id FROM resume_pointer_transition ORDER BY viewer_set_id,scope_work_id`).all()) {
     const set = String(row.viewer_set_id), scope = String(row.scope_work_id);
     const prior = pointer(db, set, scope);
-    if (!prior.eventId || (prior.reason !== 'confirmed_playback' && prior.reason !== 'shared_advance')) continue;
-    const history = db.prepare(`SELECT id,reason_code,event_id,next_pointer_json FROM resume_pointer_transition
+    if (prior.reason !== 'confirmed_playback' && prior.reason !== 'shared_advance' && prior.reason !== 'correction') continue;
+    const history = db.prepare(`SELECT id,reason_code,event_id,launch_id,next_pointer_json FROM resume_pointer_transition
       WHERE viewer_set_id=? AND scope_work_id=? ORDER BY seq DESC`).all(set, scope);
     const isApplicable = (eventId: string) => {
       const ctx = eventContext(db, eventId);
@@ -68,30 +68,59 @@ function reconcile(db: SqliteDatabase, correctionsId: string, atMs: number) {
         JOIN viewer_set s ON s.id=a.viewer_set_id WHERE a.viewer_set_id=? AND b.viewer_set_id=? AND s.member_count=1`)
         .get(set,effective.viewerSetId);
     };
-    if (isApplicable(String(prior.eventId))) continue;
+    if (prior.eventId && isApplicable(String(prior.eventId))) continue;
+    if (prior.reason === 'correction' &&
+      (!launchId || prior.launchId !== launchId)) continue;
     let next: MediaTarget | null = null;
+    let safe = prior.reason !== 'correction' || prior.eventId!==null;
     for (const transition of history.slice(1)) {
-      if (transition.reason_code === 'correction') break;
+      if (transition.reason_code === 'correction') {
+        if (launchId !== null && transition.launch_id === launchId) continue;
+        break;
+      }
       if (transition.event_id && !isApplicable(String(transition.event_id))) continue;
       next = transition.next_pointer_json ? JSON.parse(String(transition.next_pointer_json)) as MediaTarget : null;
+      if (transition.event_id && transition.launch_id === launchId) safe = true;
       break;
     }
-    writePointer(db, set, scope, prior.id, next, {reason: 'correction', atMs, correctionId: correctionsId});
+    if (safe && JSON.stringify(prior.target) !== JSON.stringify(next)) {
+      writePointer(db, set, scope, prior.id, next, {reason: 'correction', atMs, correctionId: correctionsId, launchId});
+    }
+  }
+  if (launchId) {
+    const confirmed = db.prepare(`SELECT t.next_pointer_json,t.event_id FROM resume_pointer_transition t
+      WHERE t.launch_id=? AND t.reason_code='confirmed_playback' AND t.next_pointer_json IS NOT NULL
+      ORDER BY t.seq DESC`).all(launchId);
+    for (const row of confirmed) {
+      const ctx = eventContext(db,String(row.event_id));
+      if (!ctx) continue;
+      const effective = assignment(db,ctx);
+      const set = effective.viewerSetId;
+      if (!effective.included || !set || set === ctx.viewerSetId) continue;
+      const next = JSON.parse(String(row.next_pointer_json)) as MediaTarget;
+      const prior = pointer(db,set,next.scopeWorkId);
+      if (prior.id === null) writePointer(db,set,next.scopeWorkId,null,next,
+        {reason:'correction',atMs,correctionId:correctionsId,launchId,eventId:ctx.eventId});
+    }
   }
 }
 
 export function correct(db: SqliteDatabase, command: CorrectionCommand, atMs: number, after?: () => void) {
   return immediateTransaction(db, () => {
     const id = randomUUID();
+    let launchId: string | null = null;
     if (command.operation === 'revoke') {
-      if (!db.prepare(`SELECT 1 FROM correction c WHERE c.id=? AND c.operation<>'revoke'
-        AND NOT EXISTS(SELECT 1 FROM correction r WHERE r.revoked_correction_id=c.id)`).get(command.correctionId)) {
+      const original = db.prepare(`SELECT c.launch_id FROM correction c WHERE c.id=? AND c.operation<>'revoke'
+        AND NOT EXISTS(SELECT 1 FROM correction r WHERE r.revoked_correction_id=c.id)`).get(command.correctionId);
+      if (!original) {
         throw new Error('Correction cannot be undone');
       }
+      launchId = text(original.launch_id);
       db.prepare(`INSERT INTO correction(id,operation,revoked_correction_id,reason_code,recorded_at_ms)
         VALUES (?,'revoke',?,'explicit_undo',?)`).run(id,command.correctionId,atMs);
     } else {
       const target = command.target;
+      if (target.kind === 'launch') launchId = target.id;
       if (target.kind === 'viewing' &&
         !db.prepare('SELECT 1 FROM observation_segment WHERE viewing_session_id=?').get(target.id)) {
         throw new Error('Viewing membership not stable enough for correction');
@@ -107,7 +136,7 @@ export function correct(db: SqliteDatabase, command: CorrectionCommand, atMs: nu
         .run(id,command.operation,target.kind,target.id,
           command.operation === 'assign_attribution' ? command.viewerSetId : null,start,end,atMs);
     }
-    reconcile(db,id,atMs);
+    reconcile(db,id,atMs,launchId);
     after?.();
     return id;
   });

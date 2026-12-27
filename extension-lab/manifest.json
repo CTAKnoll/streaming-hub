@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Streaming Hub M2 Observation Lab",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker":"lab-worker.js"},
+  "action": {"default_popup":"lab.html"},
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:45435"
+  }
+}

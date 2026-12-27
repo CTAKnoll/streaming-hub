@@ -182,21 +182,31 @@ export class Observations implements BridgeApplication {
     const isObsolete = (old: typeof prior) => old.id !== null && (old.streamId === streamId ?
       Number(old.sequence) >= event.sequence : event.occurredAtMs <= Number(old.occurredAtMs ?? old.committedAtMs));
     if (isObsolete(prior)) return;
-    const anchors = trace.map(row => row.anchor);
+    const anchors = trace.map(row => row.anchor).filter(anchor =>
+      !prior.id || prior.reason==='confirmed_playback' || prior.reason==='shared_advance' ||
+      anchor.event.occurredAtMs>prior.committedAtMs);
     const intervals = deriveIntervals(anchors);
     const result = confirmPosition({anchors,intervals,eventId:event.eventId,viewerSetId:set,
       previousEventId: prior.streamId === streamId && prior.target?.workId === target.workId &&
         prior.target.timelineId === target.timelineId ? asText(prior.eventId) : null});
-    if (!result) return;
+    if (!result || (event.payload.runtimeMs!==null && result.positionMs>event.payload.runtimeMs)) return;
     const next: MediaTarget = {...target,positionMs:result.positionMs};
     const cause: PointerCause = {reason:'confirmed_playback',atMs:now,eventId:event.eventId,launchId:latest.context.launchId};
     if (prior.target && compareTargets(next,prior.target) === 0) return;
     writePointer(this.db,set,key,prior.id,next,cause);
-    const solos = this.db.prepare(`SELECT solo.id FROM viewer_set_member g JOIN viewer_set_member m ON m.viewer_id=g.viewer_id
-      JOIN viewer_set solo ON solo.id=m.viewer_set_id WHERE g.viewer_set_id=? AND solo.member_count=1 AND solo.id<>?`)
-      .all(set,set);
-    for (const row of solos) {
-      const soloId = String(row.id), solo = pointer(this.db,soloId,key);
+    const group = this.db.prepare('SELECT member_count FROM viewer_set WHERE id=?').pluck().get(set);
+    if (typeof group!=='number' || group<=1) return;
+    const members = this.db.prepare(`SELECT v.id FROM viewer_set_member g JOIN viewer v ON v.id=g.viewer_id
+      WHERE g.viewer_set_id=? AND v.archived_at_ms IS NULL ORDER BY v.id`).all(set);
+    for (const row of members) {
+      const viewerId=String(row.id), membership=JSON.stringify([viewerId]);
+      const existing=this.db.prepare('SELECT id FROM viewer_set WHERE membership_key=?').pluck().get(membership);
+      const soloId=typeof existing==='string'?existing:randomUUID();
+      if(!existing){
+        this.db.prepare('INSERT INTO viewer_set VALUES (?,?,1,?)').run(soloId,membership,now);
+        this.db.prepare('INSERT INTO viewer_set_member VALUES (?,?)').run(soloId,viewerId);
+      }
+      const solo = pointer(this.db,soloId,key);
       if (!isObsolete(solo) && (!solo.target || compareTargets(next,solo.target) === 1)) {
         writePointer(this.db,soloId,key,solo.id,next,{...cause,reason:'shared_advance'});
       }

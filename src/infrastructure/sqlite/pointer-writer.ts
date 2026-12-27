@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import type {SqliteDatabase} from './driver';
 import type {MediaTarget} from './media-resolution';
+export {compareTargets} from '../../domain/continuation';
 
 export type PointerCause = {
   reason: 'confirmed_playback' | 'shared_advance' | 'manual' | 'correction' | 'import_seed' | 'mapping_resolution';
@@ -43,14 +44,4 @@ export function writePointer(db: SqliteDatabase, setId: string, scope: string, e
     edition_id=excluded.edition_id,timeline_id=excluded.timeline_id,position_ms=excluded.position_ms,
     updated_at_ms=excluded.updated_at_ms,last_transition_id=excluded.last_transition_id`)
     .run(setId, scope, next.workId, next.sourceMediaId, next.editionId, next.timelineId, next.positionMs, cause.atMs, id);
-}
-
-// Null means incompatible or unknown, not equal. Never compare positions across cuts.
-export function compareTargets(left: MediaTarget, right: MediaTarget): number | null {
-  if (left.scopeWorkId !== right.scopeWorkId) return null;
-  if (left.workId === right.workId) {
-    return left.timelineId === right.timelineId ? Math.sign(left.positionMs - right.positionMs) : null;
-  }
-  if (left.order === null || right.order === null || left.order === right.order) return null;
-  return Math.sign(left.order - right.order);
 }

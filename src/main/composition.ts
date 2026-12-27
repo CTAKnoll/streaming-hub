@@ -1,6 +1,8 @@
 import {app,BrowserWindow,globalShortcut,ipcMain,screen} from 'electron';
 import {join,dirname,resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {randomUUID} from 'node:crypto';import {mkdirSync,existsSync} from 'node:fs';
 import {dispatch,registry,type Handlers} from './ipc';import {applyDisplay,displays} from './display-electron';
+import {historyHandlers} from './history';
+import {scheduleBackups} from './backup-schedule';
 import {openDatabase} from '../infrastructure/sqlite/database';import {Services,findEdge} from '../infrastructure/sqlite/services';import {Viewers} from '../infrastructure/sqlite/viewers';import {DisplayPreference} from '../infrastructure/sqlite/display';import {SqliteLaunchJournal} from '../infrastructure/sqlite/launch-journal';import {ManualSupervisor} from '../infrastructure/playback/manual-supervisor';import {ManagedLaunchCoordinator} from '../application/launch-coordinator';import {loadConfig,writeConfig} from '../infrastructure/config';import {readLegacyConfig} from '../infrastructure/legacy-config';import {fail,ok,LaunchIdSchema,type LaunchStatus} from '../domain/contracts';
 export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean){
  mkdirSync(data,{recursive:true});
@@ -38,6 +40,7 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  const busy=()=>['preparing','waiting_window','active','return_requested','waiting_close','restoring'].includes(coordinator.status().state);
  const notifySelection=<T extends {ok:boolean}>(v:T)=>{if(v.ok)notify({kind:'selection'});return v;};
  const handlers:Handlers={
+  ...historyHandlers(db,win,viewers,busy,()=>notify({kind:'selection'}),smoke),
  'viewer.list':()=>viewers.list(),
  'viewer.create':({name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.create(name)),
  'viewer.rename':({id,name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.rename(id,name)),
@@ -69,6 +72,7 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  }
  const displayChange=()=>{const selection=target();if(busy()){if(activeDisplay&&!selection.displays.some(d=>d.id===activeDisplay))coordinator.displayLost();}else if(!smoke&&!selection.selected)applyDisplay(win,null);notify({kind:'display'});};
  screen.on('display-removed',displayChange);screen.on('display-added',displayChange);screen.on('display-metrics-changed',displayChange);
- return {initialDisplay:target().selected,dispose(){if(disposed)return;disposed=true;globalShortcut.unregisterAll();screen.removeListener('display-removed',displayChange);screen.removeListener('display-added',displayChange);screen.removeListener('display-metrics-changed',displayChange);for(const key of Object.keys(registry))ipcMain.removeHandler(key);db.close();}};
+  const stopBackups=scheduleBackups(data,!smoke);
+ return {initialDisplay:target().selected,dispose(){if(disposed)return;disposed=true;stopBackups();globalShortcut.unregisterAll();screen.removeListener('display-removed',displayChange);screen.removeListener('display-added',displayChange);screen.removeListener('display-metrics-changed',displayChange);for(const key of Object.keys(registry))ipcMain.removeHandler(key);db.close();}};
  }catch(error){db.close();throw error;}
 }

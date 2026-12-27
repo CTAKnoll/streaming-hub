@@ -13,6 +13,7 @@ import {startBridge} from '../../src/infrastructure/observation/bridge';
 import type {WireEvent} from '../../src/domain/observation';
 import type {SqliteDatabase} from '../../src/infrastructure/sqlite/driver';
 import {openDatabase} from '../../src/infrastructure/sqlite/database';
+import {pointer,writePointer} from '../../src/infrastructure/sqlite/pointer-writer';
 
 const count = (db: SqliteDatabase, table: string) => db.prepare(`SELECT count(*) FROM ${table}`).pluck().get();
 
@@ -159,4 +160,43 @@ test('OBS-02 actual loopback websocket: origin, auth, version, malformed sibling
       assert.equal(t.db.prepare('SELECT id FROM observation_binding').pluck().get(),bindingId);
     } finally {client.close();}
   } finally {await bridge.close();t.cleanup();}
+});
+
+test('PTR-02 shared E6/E7 playback respects confirmation, ahead solo and independent solo pointers',async()=>{
+  const t=temporaryDatabase();
+  try{
+    seedObservation(t.db);
+    t.db.exec(`UPDATE launch_session SET initial_viewer_set_id='pair';
+      DELETE FROM viewer_set_member WHERE viewer_set_id='bob-solo'; DELETE FROM viewer_set WHERE id='bob-solo';
+      INSERT INTO media_work(id,kind,title,series_work_id,canonical_order,created_at_ms,updated_at_ms)
+        VALUES ('e11','episode','Episode 11','series',11,1,1);
+      INSERT INTO playback_timeline(id,work_id,scope_kind,runtime_ms,created_at_ms,updated_at_ms)
+        VALUES ('line-e11','e11','compatible',1200000,1,1);`);
+    t.db.transaction(()=>writePointer(t.db,'alice-solo','series',null,{scopeWorkId:'series',workId:'e11',
+      timelineId:'line-e11',editionId:null,sourceMediaId:null,positionMs:0,order:11},{atMs:1,reason:'manual'})).immediate();
+    seedBinding(t.db);
+    const {app,source}=fixtureObservationApp(t.db);
+    const send=async(events:WireEvent[])=>assert.ok((await app.accept(source,
+      {recordingRevision:app.permission(source).revision,events})).every(a=>a.result==='accepted'));
+    await send([1,2,3,4].map(observation));
+    const bobId=String(t.db.prepare("SELECT id FROM viewer_set WHERE membership_key='[\"bob\"]'").pluck().get());
+    assert.notEqual(bobId,'undefined');
+    assert.equal(pointer(t.db,bobId,'series').target?.workId,'e6');
+    const later=(n:number):WireEvent=>{
+      const ev=observation(n);
+      return {...ev,segmentKey:'fixture-e7',sourceMedia:{key:'synthetic-episode-7',kind:'episode'},
+        payload:{...ev.payload,positionMs:(n-5)*5000},type:n===5?'MEDIA_CHANGED':'PROGRESS',
+        ...(n===5?{payload:{...ev.payload,positionMs:0,previousMedia:ev.sourceMedia}}:{})} as WireEvent;
+    };
+    await send([5,6].map(later));
+    assert.equal(pointer(t.db,'pair','series').target?.workId,'e6');
+    await send([7,8].map(later));
+    assert.equal(pointer(t.db,'pair','series').target?.positionMs,15000);
+    assert.equal(pointer(t.db,bobId,'series').target?.workId,'e7');
+    assert.equal(pointer(t.db,'alice-solo','series').target?.workId,'e11');
+    const pair=pointer(t.db,'pair','series');
+    t.db.transaction(()=>writePointer(t.db,bobId,'series',pointer(t.db,bobId,'series').id,
+      {...pointer(t.db,bobId,'series').target!,positionMs:30000},{atMs:observed+100_001,reason:'manual'})).immediate();
+    assert.deepEqual(pointer(t.db,'pair','series'),pair);
+  }finally{t.cleanup();}
 });

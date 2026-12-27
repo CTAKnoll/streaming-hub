@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Streaming Hub M2 Lab</title>
+<h1>Observation lab</h1>
+<p>Disposable synthetic data only. Never enter streaming credentials.</p>
+<form id="connect">
+  <label>Lab source ID <input id="source" required autocomplete="off"></label>
+  <label>Lab secret <input id="secret" required type="password" autocomplete="off"></label>
+  <button>Connect</button>
+</form>
+<button id="sample" type="button">Queue synthetic trace</button>
+<button id="status" type="button">Retry / status</button>
+<pre id="result" role="status"></pre>
+<script src="lab.js" defer></script>
+</html>

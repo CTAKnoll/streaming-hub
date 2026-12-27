@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld('hub', Object.freeze({
   service: Object.freeze({list:request('service.list'),configure:request('service.configure')}),
   display: Object.freeze({list:request('display.list'),select:request('display.select')}),
   launch: Object.freeze({start:request('launch.start'),return:request('launch.return'),status:request('launch.status')}),
+  history: Object.freeze({recent:request('history.recent'),reassign:request('history.reassign'),
+    exclude:request('history.exclude'),undo:request('history.undo'),importPreview:request('history.importPreview'),
+    importCommit:request('history.importCommit'),export:request('history.export')}),
+  recording: Object.freeze({get:request('recording.get'),set:request('recording.set')}),
+  review: Object.freeze({targets:request('review.targets'),rate:request('review.rate')}),
   onChange: (callback) => {
     const listener = (_event, notice) => callback(notice);
     ipcRenderer.on('hub:change',listener);
