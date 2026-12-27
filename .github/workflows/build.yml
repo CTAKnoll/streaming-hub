@@ -1,5 +1,7 @@
 name: Build and verify Windows source
 on:
+  push:
+    branches: [m1]
   workflow_dispatch:
 permissions:
   contents: read

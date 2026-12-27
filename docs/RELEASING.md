@@ -19,8 +19,9 @@ npm run smoke     # hidden-window self-check (SQLite and preload bridge)
 npm run pack      # -> dist/htpc-kiosk-launcher-win32-x64/
 ```
 
-CI does the same: pushing a `v*` tag runs `.github/workflows/build.yml`, which builds,
-zips, and attaches the zip to a GitHub Release.
+On pushes to `m1` and on manual dispatch, `.github/workflows/build.yml` runs the Windows build,
+unit and integration suites, and smoke checks. It uploads the ZIP as a workflow artifact,
+not as a GitHub Release.
 
 Note that the release deliberately ships **no brand artwork** — users generate it locally
 with `--fetch-art` (see README). Don't commit `tiles/` or `build/logos/`.
@@ -46,5 +47,5 @@ instead if you want signatures immediately and don't mind ~$50/year.
 1. Bump `version` in `package.json`.
 2. Update the repo URL in `package.json` if it still says CHANGEME.
 3. `npm run smoke` green locally.
-4. Commit, tag `vX.Y.Z`, push with tags — CI builds and drafts the release.
+4. Push the commit to `m1` and check that the Windows workflow passes before drafting a release.
 5. (When signing is set up) sign before zipping, or let SignPath's pipeline do it.
