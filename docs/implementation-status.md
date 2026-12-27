@@ -1,4 +1,59 @@
-# Streaming Hub — Sol M1 checkpoint
+# Streaming Hub — Sol M2 checkpoint
+
+**27 December 2026 · WP07–19 · engineering checkpoint; M2 acceptance OPEN**
+
+The repository contains integrated M2 work and a disposable observation lab. The desktop app still does not enable live browser collection. No real provider accounts, histories, Plex server, devices, or production app-data directories were used. No changes were pushed, and M3 was not started.
+
+## Resume state
+
+- Local branch `m2`, implementation commit `f33e619` (checkpoint documentation follows). Original M1 implementation `6f47126` is an ancestor; the starting branch tip before M2 was `d735339`.
+- Preserved pre-existing uncommitted Edge/Chrome launcher work: `README.md`, `src/infrastructure/playback/manual-supervisor.ts`, `src/infrastructure/sqlite/services.ts`, `src/main/composition.ts`, `tests/integration/playback.test.ts`, `src/application/ports/browser.ts`, `src/infrastructure/playback/browsers.ts`. M2 commits include only M2 changes, including selective staging of `composition.ts`. An independent archive excludes the uncommitted edits. Do not revert them or assume the archive includes them.
+- All seven inputs in `docs/inputs/` were present. Migration `001_core_schema.sql` is byte-identical and still build-verified. M2 migration `002_observation_binding.sql` adds durable verified bindings and stamped segment membership. Opening an existing v1 database verifies and preserves a unique pre-upgrade snapshot before migration; fresh install applies 001 then 002.
+- Node 24.x, satisfying package `engines`, is required. Verification used Node 24.24.0 and pinned Electron 43.10.1. See [M2 operations and lab instructions](M2-operations.md). No new production provider permissions or remote listeners.
+
+## Package status
+
+| WP | Integrated locally or fixture-passed | Still open |
+|---|---|---|
+| 07 | Strict browser-safe schemas; real WebSocket-only Socket.IO loopback test, origin/auth/version/bounds, pre-provisioned revocable credential, per-record ACKs. Port failure tested. | Actual Edge origin/permissions, explicit operator live pairing and persistent secure provisioning; no seek/command support. Lab provisioning is ephemeral, not deployable pairing. |
+| 08 | IndexedDB transaction-backed outbox, per-stream sequences, stable retries and bounded loss; bundled MV3 worker/popup and retry alarm. | Installed Edge worker suspension/reload, durable queue speed at maximum size, loss diagnostics beyond counters, verified source adapters. No content scripts or provider permissions in the lab. |
+| 09 | One-use bounded claim API; SQLite persists source/profile/stream/launch proof; unverified same-profile stream stays unknown. No raw nonce or credential retained in DB. | **Blocked:** no actual Edge app-mode bootstrap/tab proof, live paired source or authorized commercial playback. Need independent WP04 ownership proof before placing/closing OS windows. No production adapter or commercial trace is claimed. |
+| 10 | Real disk SQLite OBS-01, both process-kill failure points, ordered late-boundary OBS-04, unknown attribution OBS-05, duplicate/conflict checks, raw immutable evidence, local as-of mappings. | Real-source trace, late/missing evidence from actual adapters, source-stamped replay/segment behavior across real browser restarts and lifecycle coverage. |
+| 11 | Pure half-open interval reconstruction, active/played/unique, plausible progression, compatible timelines and multiplicity-based completion; deterministic series release helper. | Validate against real provider trace, production wall-duration/reporting and full personal/series query rollups. |
+| 12 | Confirmation reducer, causally checked pointer transition and event committed together, rollback/idempotency and explicit manual adjustment. | Target replay/seek capture field validation and broader timeline/mapping reconciliation. |
+| 13 | Exact-set automatic and solo-ahead protections in SQLite; earliest comparable and next-episode suggestion helpers separate from writes. | Target availability/deep links and runtime credits signals not verified; no guessed resume commands. |
+| 14 | Append-only correction ledger, independent attribution/inclusion, revoke, late launch effects, conservative pointer compensation, immutable raw observations, rollback and preservation of later manual intent. | Granular range/pointer reversals are conservative and incomplete, especially for unstable sessions or ambiguous boundaries; no claim of exact reconstruction. Admin operations are TypeScript use cases, not a fully supported generic correction CLI. |
+| 15 | Home shows immediate preceding launch when it has observations, with reassignment/exclusion/cancel and undo; remembered selection updates atomically only on reassignment. DOM fixture and validated preload. | Actual controller/projector and live multi-episode return flow; undo feedback is session-scoped in Home. |
+| 16 | User-selected local manual CSV/JSON, preview/commit, unknown by default, explicit assignment, revisions and conservative verified-scope reconciliation, missing-pointer seed and separate assertions. | No provider-history import capability proven, provider profile setup/first-solo offer not enabled; GUI files use unverified scope and do not automatically match provider evidence. |
+| 17 | Recording preferences default off, stale revision rejection, SQLite online backup/retention, offline verified restore preserving an original and invalidating restored source credentials, allowlisted native-dialog export. | Packaged Windows backup/restore, real extension synchronization and live loss/status UI. Production bridge inactive. |
+| 18 | **Plex deferred separately:** normalized fake inventory/player mapper, public/no-access negative fixture. | No authorized reachable local server tested; no real Plex request, provider token, or enabled collector. |
+| 19 | Explicit individual category writer and manual Settings UI for known titles; offer/dismissal persistence tested separately, no numeric or pairwise ratings. | No live post-return automatic milestone evaluator or progress snapshot. **M2 gate remains open** until at least one commercial observation path is verified end to end. |
+
+## Waves and verification
+
+| Terra scope | Stable base | Original → integrated |
+|---|---|---|
+| WP08a durable queue and WP11a interval/coverage | `261891c` | `1660ccd` → `149d5da`; `34553c5` → `88d8c76` |
+| WP12a 15-active-second reducer and WP16a manual parser | `20fea91` | `5db9aaa` → `c6df30f`; `5c09378` → `271d5ad` |
+| WP18a Plex fixture mapper and WP19a category persistence | `b368f22` | `114d0b1` → `d1c37e1`; `771e57c` → `f0947f6` |
+
+Six direct Terra assignments, separate worktrees, two concurrent maximum. Sol reviewed each diff, fixed the shared distributive `Capture` type, and reran combined tests. Sol owns `src/domain/observation.ts`, `src/domain/history.ts`, fixtures under `tests/support/`, the bridge and transaction/repositories (see `src/infrastructure/sqlite/observations.ts`, `observation-policy.ts`, `pointer-writer.ts`, `corrections.ts`), main/preload, and migration. The production renderer has no generic path, SQL, shell or transport endpoint.
+
+- M1 baseline: archived exact `6f47126`; `npm ci --ignore-scripts`, typecheck, 18 unit, 8 integration and build passed. The initial dirty tree at `d735339` passed `npm ci`, typecheck, 18 unit, 10 integration, build and Electron DB smoke. Historical M1 target checks below remain distinct.
+- OBS-01 Sol ran on a temporary SQLite file in separate Node processes. SIGKILL before commit left 3 events, no pointer/transition and 10 s active evidence; SIGKILL after commit but before response left 4 events and one E6 transition to 15,000 ms. Reopening and retry returned `duplicate-identical`. The result matched a clean control; both identity conflicts were rejected. An unverified same-profile stream retained intervals and wrote no personal pointer.
+- OBS-04 delivered E6, ambiguous later sequence, and then E7 after restart: raw facts were unchanged, the complete effective interval matched ordered delivery, and the earlier launch correction applied. OBS-03 proved disabled and old policy revisions cannot insert new events. FIX-01, IMP-01, OPS-01, PTR-02 and REV-01 ran against SQLite; the actual socket test used Node clients and is not evidence about installed Edge.
+- Final verification on the preserved working tree: typecheck, **39 unit / 21 integration**, build, Electron/SQLite migrate–reopen at schema 2, MV3 lab bundle, and disposable Linux GUI smoke with the new preload allowlist/default recording checks all passed. Linux Electron emitted a transient GPU warning but passed its assertions and removed the disposable profile.
+- The independent archive of `f33e619` passed `npm ci`, typecheck, **39 unit / 19 integration**, build, Electron DB, MV3 lab bundle, Linux x64 packaging, and **packaged** GUI smoke. The two additional working-tree integration tests are the pre-existing uncommitted browser changes. ASAR inspection confirmed migration 002 and excluded lab, test, docs and profile files. No Windows package was executed.
+- Final command output: `docs/verification/m2/worktree.log` and `docs/verification/m2/clean-package.log`. `npm audit --omit=dev` found no advisories in the production npm tree at verification time. Full npm audit still listed 10 development/tooling advisories including one critical transitive `cross-spawn` advisory; dependency audit is not a target-device security sign-off.
+- Failed checks retained in `docs/verification/m2/failed-checks.md`; do not interpret the fixture/engineering passes as commercial telemetry or Windows acceptance.
+
+## Exact instruction for the next Sol session
+
+> Stay on branch `m2` at this checkpoint. Read `docs/implementation-status.md`, `docs/M2-operations.md`, the Sol assignment and the relevant ES/WP rules. Preserve the existing uncommitted browser work. Verify M2 revision `f33e619` and rerun `npm ci`, `npm run typecheck`, `npm run test:contract`, `npm run build`, `npm run test:electron-db`, `npm run build:extension-lab` and the disposable GUI/package smoke. With an authorized real Windows/Edge setup, first close the harmless M1 smoke/ownership and M2 installed-lab checks; then prove an extension-controlled tab claim with harmless media. Only after the user authorizes and participates, probe normal playback on one commercial service and verify the M2 pause/seek/replay/late/restore cases end to end. Enable a verified capability subset only; otherwise keep launch-only, cite the blocker and ask for a senior decision. Finish the open local and device items listed above, recording actual evidence, and document Plex separately. Do not start M3 until M2 acceptance is decided and the user directs continuation.
+
+---
+
+## Archived M1 checkpoint
 
 **27 December 2026 · M1 WP00–06 · engineering checkpoint, hardware gate OPEN**
 
