@@ -1,0 +1,5 @@
+# WP02a verification
+
+On the current Node environment, `npm run typecheck`, `npm run build`, and `node --test compiled/tests/integration/migration.test.js` pass. Tests use private temporary disk databases and cover migration/reopen, data preservation, schema history, integrity and foreign keys, failed migration rollback, incompatible version rejection, event identity and sequence uniqueness, immutable event/correction rows, correction target shape, and an online backup checked for integrity and foreign keys.
+
+The backup hook requires a new destination and validates its schema, integrity, and foreign keys. A future migration coordinator must serialize ownership and upgrades, manage backup naming/retention and failure cleanup, and provide manifest and restore workflows. No future migration is implemented. Cross-row business invariants and ingestion idempotency belong to repositories/use cases. Electron ABI and packaged Windows startup, backup/restore on Windows, and actual provider behavior remain separate validation gates.
