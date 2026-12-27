@@ -26,3 +26,5 @@ Unsafe old paths removed from active main: PID-tree kill, watcher matched by tit
 | Plex | unverified | unverified | unverified | unverified | unverified |
 
 Windows test: source build & packaged SQLite, disposable profile and harmless HTTPS launch, normal unrelated Edge window, projector and missing monitor, keyboard/controller selection/return, manually close any unverified window. Then manual user sign-in and actual playback, restart/power-cycle persistence and expired session if naturally encountered. No synthetic result is device verification.
+
+Final binding decision: Node/Electron bundled node:sqlite adopted after measured better-sqlite3 rebuild failure. Node 24.x >=24.18.1; no native addon in package. Electron GUI blocked on host socket restrictions. See implementation-status.md for current renderer locations, test outcomes and next actions.

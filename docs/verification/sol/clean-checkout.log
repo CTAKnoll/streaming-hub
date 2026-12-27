@@ -1,0 +1,67 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 101 packages in 2s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 test:unit
+> tsc && node --test compiled/tests/unit/*.test.js
+
+✔ CORE-02 config deterministic and rejects unsafe extra properties without overwrite (7.038468ms)
+✔ CORE-02 legacy config accepts known provider homepage and rejects execution authority (3.468495ms)
+✔ CORE-01 fake matches shared assertions (2.591721ms)
+✔ CORE-01 faulty driver rejected (1.224225ms)
+✔ CORE-02 invalid IPC never reaches privileged handler (2.459816ms)
+✔ WIN-01 dashboard startup preselection, explicit confirm, dirty selection and no stale launch (152.632934ms)
+✔ WIN-01 dashboard keyboard back, modal cancel and focus after refresh (53.900393ms)
+✔ WIN-01 admission, duplicate return, actual closure and stale return (6.543729ms)
+✔ WIN-01 cancellation prevents late window effects (3.143945ms)
+✔ WIN-01 timeout restores and releases admission (43.113884ms)
+✔ WIN-01 manual close and display loss restore (5.000217ms)
+✔ WIN-01 constructor recovers stale launches and failures restore (1.001767ms)
+✔ WIN-01 journal failure cannot acknowledge successful return or permit another launch (3.089355ms)
+✔ independent evidence and a new identity are required (1.294178ms)
+✔ verified window is placed, closed, and closure observed (1.940221ms)
+✔ unrelated and ambiguous windows cannot authorize close (0.558023ms)
+✔ timeout and cancellation do not claim a late arrival (0.347071ms)
+✔ PID reuse and lost display prevent effects; manual close is observed (0.471616ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 875.523435
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 test:integration
+> tsc && node --test compiled/tests/integration/*.test.js
+
+✔ fresh database, reopen, integrity and verified backup preserve data (18.290034ms)
+✔ failed migration rolls back and incompatible versions are rejected (1.895775ms)
+✔ foreign keys and correction target constraints are enforced (5.2292ms)
+✔ event identity, sequence and ledger immutability (6.386597ms)
+✔ WIN-01 actual journal recovers interrupted launch and commits terminal state without evidence (26.678291ms)
+✔ CORE-02 service settings and display fallback remain safe and persist (34.529082ms)
+✔ CORE-01 shared viewer-set contract on SQLite (13.473926ms)
+✔ identity, explicit selection, reopen and archival preserve history (16.824416ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 292.650576
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 build
+> tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js
+
+Production import and immutable migration checks passed

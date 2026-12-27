@@ -1,0 +1,5 @@
+Packaging app for platform win32 x64 using electron v43.3.0
+Wrote new app to: dist/htpc-kiosk-launcher-win32-x64
+Verified upstream win32-x64 Electron release SHA-256: 18528bedc6a9b04bdc5efb7b803cbc3cb0e5ea6415d54046e23d464d89a00da9
+Archive inspection: expected app files and immutable SQL present; no test adapters or config/profile state.
+Windows executable NOT run. Cross-package omitted Windows resource signing/metadata.
