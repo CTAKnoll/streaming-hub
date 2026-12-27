@@ -6,10 +6,10 @@ Baseline `123aeea` on `m2`; see [the independent audit](audit.md). Sol built the
 
 | WP slice | Disposition / acceptance |
 |---|---|
-| WP14b corrections | First wave. Repair reassign → exclude → undo, with ordering, repeat/revoke and later independent/manual intent regressions in real SQLite. Do not change raw evidence or treat ambiguous ranges as exact. |
-| WP17b export | First wave. Keep the validated manual record/media identity and kind, including unresolved rows and revisions. Do not export arbitrary raw payloads, secrets or paths. |
-| WP08b durable delivery | Next wave. Exercise fake-IDB-backed outbox through the **real** loopback bridge and disk SQLite; after commit drop the ACK, reopen queue/DB and retry unchanged, verify one fact and stable IDs. Include an independently testable byte boundary and concurrent-writer / abort cases where practical. This does not stand in for a browser worker kill. |
-| WP15b recent-launch handlers | Next wave after WP14b. Actual handler dispatch against private SQLite: busy/stale/newer unobserved launch, entirely reassign at least three segments, preserve unrelated launch and correct selection semantics. Promote the passing transactional rollback probe. No real dialog automation. |
+| WP14b corrections | **Integrated `e7efe80`.** Repair reassign → exclude → undo, plus both orderings, repeat/revoke, range precedence and later explicit intent regressions in real SQLite. Does not synthesize pointers for ambiguous granular ranges. |
+| WP17b export | **Integrated `aefa2e3`.** Versioned validated manual identity (record key, media key, kind), including unresolved rows and revisions. No raw payload export or export-format bump. |
+| WP08b durable delivery | **Assigned** from `ccc2a31`. Exercise fake-IDB-backed outbox through the **real** loopback bridge and disk SQLite; after commit drop the ACK, reopen queue/DB and retry unchanged, verify one fact and stable IDs. Add byte boundary and concurrent writer/abort cases. This does not stand in for a browser worker kill. |
+| WP15b recent-launch handlers | **Assigned** from `aefa2e3` after WP14b. Actual handler dispatch against private SQLite: busy/stale/newer unobserved launch, entirely reassign at least three segments, preserve unrelated launch and correct selection semantics. Promote the passing transactional rollback probe. No real dialog automation. |
 | WP10b/WP12b lifecycle and pointer regressions | Real DB seek-close from an existing pointer, media replay stamps, reordered lifecycle boundaries and older independent stream/manual freshness; distinguish expected conservative evidence from a defect. Keep pointer writes in ingestion transaction. |
 | WP07b/WP09b protocol assertions | Sol owns promotion of Node-socket bounds and claim cases to normal integration. Keep installed Edge and tab ownership separate. |
 | WP16b/WP17c/WP19b Settings paths | Test real bounded import preview/commit and unknown default, recording settings, native export cancellation, and explicit category entry using injected dialog ports only. Parser 5,000/5,001 unique-row boundary belongs to WP16b. Runtime full post-return milestones/progress snapshot remain WP19 work. |
@@ -18,3 +18,5 @@ Baseline `123aeea` on `m2`; see [the independent audit](audit.md). Sol built the
 | WP07/08/09 deployment and WP18 | Trusted deployment design, installed MV3 and app-mode tab proof, commercial normal playback, and any real Plex access need separate target gates. Plex deferral remains separate. No real profiles, device access, credentials, or M3 in the audit repair waves. |
 
 Only direct Terra workers; at most two active, separate detached worktrees, private test databases, integration and acceptance owned by Sol. A listed later slice is not assigned until its launch is logged.
+
+Sol reviewed both initial worker diffs, integrated one at a time, reran the affected normal suites and then reran the unchanged independent probes: **10/10 passed** after the two fixes. This is an audit-defect regression result, not M2 sign-off.
