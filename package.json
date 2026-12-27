@@ -2,7 +2,7 @@
   "name": "htpc-kiosk-launcher",
   "version": "1.0.0",
   "private": true,
-  "description": "Streaming-first kiosk launcher for a living-room Windows PC — full-resolution DRM via Edge, controller-only, Steam Big Picture included",
+  "description": "Local household streaming hub based on HTPC Kiosk Launcher",
   "license": "MIT",
   "author": "Jacopo De Rosa",
   "repository": {
@@ -14,25 +14,26 @@
     "start": "npm run build && electron .",
     "dev": "npm run build && electron . --dev",
     "smoke": "npm run build && electron . --smoke",
-    "diag": "electron . --diag-launch",
-    "art": "electron . --fetch-art",
-    "shot": "electron . --shot",
-    "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/src($|/)\" --asar.unpack \"**/*.node\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
+    "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/src($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
     "typecheck": "tsc --noEmit",
-    "build": "tsc && node --check main.js && node --check preload.js && node --check renderer/renderer.js",
+    "build": "tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js",
     "test:unit": "tsc && node --test compiled/tests/unit/*.test.js",
     "test:integration": "tsc && node --test compiled/tests/integration/*.test.js",
-    "test:contract": "npm run test:unit && npm run test:integration"
+    "test:contract": "npm run test:unit && npm run test:integration",
+    "test:electron-db": "node build/run-electron-db-check.js"
   },
   "devDependencies": {
     "@electron/packager": "20.2.0",
-    "@types/better-sqlite3": "7.6.13",
+    "@types/jsdom": "27.0.0",
     "@types/node": "24.10.1",
     "electron": "43.3.0",
+    "jsdom": "27.2.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
-    "better-sqlite3": "12.6.2",
     "zod": "4.1.13"
+  },
+  "engines": {
+    "node": ">=24.18.1 <25"
   }
 }

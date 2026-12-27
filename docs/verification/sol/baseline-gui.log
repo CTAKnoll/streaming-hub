@@ -1,0 +1,2 @@
+[8:1226/161042.900053:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to open socket: Operation not permitted
+[8:1226/161042.972511:FATAL:chrome/browser/process_singleton_posix.cc:299] Check failed: . socket() failed: Operation not permitted (1)

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "input": { "returnShortcut": "Control+Shift+F12" },
+  "launch": { "windowMs": 20000, "closeMs": 5000 }
+}

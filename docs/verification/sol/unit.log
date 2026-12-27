@@ -1,0 +1,31 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 test:unit
+> tsc && node --test compiled/tests/unit/*.test.js
+
+✔ CORE-02 config deterministic and rejects unsafe extra properties without overwrite (7.498434ms)
+✔ CORE-02 legacy config accepts known provider homepage and rejects execution authority (2.838304ms)
+✔ CORE-01 fake matches shared assertions (1.480712ms)
+✔ CORE-01 faulty driver rejected (0.778728ms)
+✔ CORE-02 invalid IPC never reaches privileged handler (1.669751ms)
+✔ WIN-01 dashboard startup preselection, explicit confirm, dirty selection and no stale launch (112.876604ms)
+✔ WIN-01 dashboard keyboard back, modal cancel and focus after refresh (39.055442ms)
+✔ WIN-01 admission, duplicate return, actual closure and stale return (5.670749ms)
+✔ WIN-01 cancellation prevents late window effects (2.556328ms)
+✔ WIN-01 timeout restores and releases admission (41.444354ms)
+✔ WIN-01 manual close and display loss restore (4.547289ms)
+✔ WIN-01 constructor recovers stale launches and failures restore (0.453078ms)
+✔ WIN-01 journal failure cannot acknowledge successful return or permit another launch (2.205852ms)
+✔ independent evidence and a new identity are required (1.839913ms)
+✔ verified window is placed, closed, and closure observed (1.784591ms)
+✔ unrelated and ambiguous windows cannot authorize close (0.347262ms)
+✔ timeout and cancellation do not claim a late arrival (0.2983ms)
+✔ PID reuse and lost display prevent effects; manual close is observed (0.418257ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 619.044215

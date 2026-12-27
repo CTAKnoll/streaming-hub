@@ -9,27 +9,34 @@ export class ScriptedWindowSupervisor implements WindowSupervisor {
   private windows = new Map<string, WindowIdentityEvidence>();
   private lostDisplays = new Set<string>();
   private issued = new WeakMap<OwnedWindow, WindowIdentityEvidence>();
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  private time=0;
+  private events:ScriptEvent[];
   constructor(before: readonly WindowIdentityEvidence[] = [], events: readonly ScriptEvent[] = [], private readonly spawnPid: number | null = 1) {
     for (const e of before) this.windows.set(e.candidate.handle, e);
-    for (const e of events) this.timers.push(setTimeout(() => {
-      if (e.type === 'appear') this.windows.set(e.evidence.candidate.handle, e.evidence);
-      else if (e.type === 'close') this.windows.delete(e.handle);
-      else this.lostDisplays.add(e.displayId);
-    }, e.afterMs));
+    this.events=events.map(e=>structuredClone(e)).sort((a,b)=>a.afterMs-b.afterMs);
   }
-  dispose(): void { for (const timer of this.timers) clearTimeout(timer); }
+  advance(ms:number):void {this.advanceTo(this.time+ms);}
+  private advanceTo(end:number):void {
+    while(this.events.length && this.events[0].afterMs<=end){
+      const e=this.events.shift()!;
+      if(e.type==='appear')this.windows.set(e.evidence.candidate.handle,e.evidence);
+      else if(e.type==='close')this.windows.delete(e.handle);
+      else this.lostDisplays.add(e.displayId);
+    }
+    this.time=end;
+  }
+  dispose():void {this.events=[];}
   async listCandidateWindows(): Promise<readonly WindowCandidate[]> { return [...this.windows.values()].map(e => ({...e.candidate})); }
   async spawnProvider(_command: LaunchCommand, launchId: LaunchId): Promise<Result<SpawnContext>> { this.effects.push('spawn'); return ok({launchId,pid:this.spawnPid}); }
   private async wait(deadlineMs:number, signal:AbortSignal, check:()=>Result<OwnedWindow | null>):Promise<Result<OwnedWindow>> {
-    const end = Date.now() + Math.max(0, deadlineMs);
-    while (true) {
-      if (signal.aborted) return fail('CANCELLED','Window wait cancelled');
-      const result = check();
-      if (!result.ok) return result;
-      if (result.value) return ok(result.value);
-      if (Date.now() >= end) return fail('UNAVAILABLE','Window wait timed out',true);
-      await new Promise<void>(resolve => setTimeout(resolve, Math.min(5, Math.max(1, end-Date.now()))));
+    const end=this.time+Math.max(0,deadlineMs);
+    while(true){
+      if(signal.aborted)return fail('CANCELLED','Window wait cancelled');
+      this.advance(0);const result=check();
+      if(!result.ok)return result;
+      if(result.value)return ok(result.value);
+      if(this.time>=end)return fail('UNAVAILABLE','Window wait timed out',true);
+      this.advanceTo(Math.min(end,this.events[0]?.afterMs??end));
     }
   }
   async awaitOwnedWindow(context: SpawnContext, before: readonly WindowCandidate[], deadlineMs:number, signal:AbortSignal):Promise<Result<OwnedWindow>> {
@@ -47,7 +54,15 @@ export class ScriptedWindowSupervisor implements WindowSupervisor {
   async requestCloseOwnedWindow(window:OwnedWindow):Promise<Result<null>> { if (!this.verified(window)) return fail('AMBIGUOUS','Window identity changed'); this.effects.push(`close:${window.candidate.handle}`); return ok(null); }
   async observeOwnedWindowClosed(window:OwnedWindow, deadlineMs:number, signal:AbortSignal):Promise<Result<null>> {
     const original = this.issued.get(window); if (!original) return fail('AMBIGUOUS','Unknown window');
-    const end = Date.now()+Math.max(0,deadlineMs);
-    while (true) { if (signal.aborted) return fail('CANCELLED','Close wait cancelled'); const current = this.windows.get(original.candidate.handle); if (!current) return ok(null); if (!this.verified(window)) return fail('AMBIGUOUS','Window identity changed'); if (Date.now()>=end) return fail('UNAVAILABLE','Close wait timed out',true); await new Promise<void>(resolve=>setTimeout(resolve,Math.min(5,Math.max(1,end-Date.now())))); }
+    const end=this.time+Math.max(0,deadlineMs);
+    while(true){
+      if(signal.aborted)return fail('CANCELLED','Close wait cancelled');
+      this.advance(0);
+      const current=this.windows.get(original.candidate.handle);
+      if(!current)return ok(null);
+      if(!this.verified(window))return fail('AMBIGUOUS','Window identity changed');
+      if(this.time>=end)return fail('UNAVAILABLE','Close wait timed out',true);
+      this.advanceTo(Math.min(end,this.events[0]?.afterMs??end));
+    }
   }
 }

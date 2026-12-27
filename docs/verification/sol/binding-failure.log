@@ -1,0 +1,13 @@
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/util/macros.cpp:17:76: error: no matching function for call to ‘v8::External::Value()’
+electron-rebuild: ../src/better_sqlite3.cpp:60:57: error: no matching function for call to ‘v8::External::New(v8::Isolate*&, Addon*&)’
+electron-rebuild: <electron-headers>/43.3.0/include/node/v8-external.h:41:26: note:   candidate expects 3 arguments, 2 provided
+electron-rebuild: ✖ Rebuild Failed
+electron-run: NODE_MODULE_VERSION 137. This version of Node.js requires
+electron-run: NODE_MODULE_VERSION 148. Please try re-compiling or re-installing

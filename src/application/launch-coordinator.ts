@@ -4,23 +4,30 @@ import type {Dashboard,LaunchCoordinator,LaunchInput,LaunchJournal,OwnedWindow,W
 type Active = {id:LaunchId; abort:AbortController; window?:OwnedWindow; closeRequested:boolean; finished:boolean};
 export class ManagedLaunchCoordinator implements LaunchCoordinator {
  private active:Active|null=null;
+ private storageFault=false;
  private current:LaunchStatus={id:null,state:'idle',message:'Ready',manualClose:false};
  constructor(private supervisor:WindowSupervisor,private journal:LaunchJournal,private dashboard:Dashboard,private options:{clock:Clock;id:()=>LaunchId;windowMs:number;closeMs:number}) { this.journal.recover(this.options.clock.nowMs()); }
  status():LaunchStatus {return {...this.current};}
- private set(a:Active,state:Exclude<State,'idle'|'preparing'>,message:string,manualClose=false):void {this.journal.transition(a.id,state,this.options.clock.nowMs(),message);this.current={id:a.id,state,message,manualClose};this.dashboard.notify(this.status());}
+ private set(a:Active,state:Exclude<State,'idle'|'preparing'>,message:string,manualClose=false):void {this.journal.transition(a.id,state,this.options.clock.nowMs(),message.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/_$/,''));this.current={id:a.id,state,message,manualClose};try{this.dashboard.notify(this.status());}catch{}}
  private live(a:Active):boolean{return this.active===a&&!a.finished;}
- private finish(a:Active,state:'completed'|'failed'|'interrupted',message:string,manualClose:boolean):void {
-  if(!this.live(a))return; a.finished=true;a.abort.abort();
-  try {this.set(a,'restoring','Restoring dashboard',manualClose);} catch {} 
-  try {this.dashboard.restore();} catch {} 
-  try {this.set(a,state,message,manualClose);} catch {this.current={id:a.id,state,message,manualClose};}
+ private finish(a:Active,state:'completed'|'failed'|'interrupted',message:string,manualClose:boolean):boolean {
+  if(!this.live(a))return false; a.finished=true;a.abort.abort();
+  let restored=true;
+  try {this.set(a,'restoring','Restoring dashboard',manualClose);} catch {this.storageFault=true;this.current={id:a.id,state:'restoring',message:'Lifecycle logging failed',manualClose};}
+  try {this.dashboard.restore();} catch {restored=false;}
+  try {
+   if(this.storageFault)throw new Error('Lifecycle logging failed');
+   this.set(a,restored?state:'interrupted',restored?message:'Dashboard restoration failed; reopen the hub',manualClose);
+  } catch {this.storageFault=true;this.current={id:a.id,state:'interrupted',message:'Lifecycle logging failed; restart the hub before launching again',manualClose:true};try{this.dashboard.notify(this.status());}catch{}}
   finally {if(this.active===a)this.active=null;}
+  return !this.storageFault&&restored;
  }
  private bounded<T>(promise:Promise<Result<T>>,ms:number,signal:AbortSignal):Promise<Result<T>> {
   return new Promise(resolve=>{let done=false;const finish=(v:Result<T>)=>{if(done)return;done=true;clearTimeout(timer);signal.removeEventListener('abort',cancel);resolve(v);};const cancel=()=>finish(fail('CANCELLED','Launch cancelled'));const timer=setTimeout(()=>finish(fail('UNAVAILABLE','Operation timed out',true)),Math.max(0,ms));signal.addEventListener('abort',cancel,{once:true});if(signal.aborted)cancel();promise.then(finish,()=>finish(fail('INTERNAL','Supervisor operation failed')));});
  }
  async start(input:LaunchInput):Promise<Result<LaunchStatus>> {
   if(this.active)return fail('BUSY','A launch is already active');
+  if(this.storageFault)return fail('IO_ERROR','Restart required after lifecycle logging failure');
   const a:Active={id:this.options.id(),abort:new AbortController(),closeRequested:false,finished:false};this.active=a;
   this.current={id:a.id,state:'preparing',message:'Preparing launch',manualClose:false};
   try {
@@ -46,9 +53,9 @@ export class ManagedLaunchCoordinator implements LaunchCoordinator {
  async return(id:LaunchId):Promise<Result<LaunchStatus>> {
   const a=this.active;if(!a||a.id!==id)return fail('NOT_FOUND','Launch is not active');
   if(a.closeRequested)return ok(this.status());a.closeRequested=true;
-  if(!a.window || this.current.state !== 'active'){this.finish(a,'interrupted','Launch cancelled; close browser manually if needed',true);return ok(this.status());}
+  if(!a.window || this.current.state !== 'active'){return this.finish(a,'interrupted','Launch cancelled; close browser manually if needed',true)?ok(this.status()):fail('IO_ERROR','Return could not be recorded');}
   try {this.set(a,'return_requested','Returning to dashboard');const requested=await this.bounded(this.supervisor.requestCloseOwnedWindow(a.window),this.options.closeMs,a.abort.signal);if(!this.live(a))return fail('CANCELLED','Launch cancelled');if(!requested.ok){this.finish(a,'interrupted','Unable to close window; close browser manually',true);return requested;}
-   this.set(a,'waiting_close','Waiting for window to close');const closed=await this.bounded(this.supervisor.observeOwnedWindowClosed(a.window,this.options.closeMs,a.abort.signal),this.options.closeMs,a.abort.signal);if(!this.live(a))return fail('CANCELLED','Launch cancelled');if(!closed.ok){this.finish(a,'interrupted','Window remains open; close browser manually',true);return closed;}this.finish(a,'completed','Provider window closed',false);return ok(this.status());
+   this.set(a,'waiting_close','Waiting for window to close');const closed=await this.bounded(this.supervisor.observeOwnedWindowClosed(a.window,this.options.closeMs,a.abort.signal),this.options.closeMs,a.abort.signal);if(!this.live(a))return fail('CANCELLED','Launch cancelled');if(!closed.ok){this.finish(a,'interrupted','Window remains open; close browser manually',true);return closed;}return this.finish(a,'completed','Provider window closed',false)?ok(this.status()):fail('IO_ERROR','Return could not be recorded');
   }catch{this.finish(a,'interrupted','Unable to close window; close browser manually',true);return fail('INTERNAL','Return failed');}
  }
  displayLost():void {const a=this.active;if(a)this.finish(a,'interrupted','Display lost; close browser manually if needed',true);}

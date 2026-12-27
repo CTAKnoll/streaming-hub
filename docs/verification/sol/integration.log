@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> htpc-kiosk-launcher@1.0.0 test:integration
+> tsc && node --test compiled/tests/integration/*.test.js
+
+✔ fresh database, reopen, integrity and verified backup preserve data (22.648781ms)
+✔ failed migration rolls back and incompatible versions are rejected (2.418388ms)
+✔ foreign keys and correction target constraints are enforced (7.787349ms)
+✔ event identity, sequence and ledger immutability (8.645413ms)
+✔ WIN-01 actual journal recovers interrupted launch and commits terminal state without evidence (17.550209ms)
+✔ CORE-02 service settings and display fallback remain safe and persist (14.130104ms)
+✔ CORE-01 shared viewer-set contract on SQLite (13.622576ms)
+✔ identity, explicit selection, reopen and archival preserve history (12.182381ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 235.672601

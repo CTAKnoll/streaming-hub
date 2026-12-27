@@ -1,10 +1,10 @@
-import Database from 'better-sqlite3';
+import {SqliteDatabase} from './driver';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SCHEMA_VERSION = 1;
 
-function verify(db: Database.Database): void {
+function verify(db: SqliteDatabase): void {
   const integrity = db.pragma('integrity_check') as Array<Record<string, unknown>>;
   if (integrity.length !== 1 || Object.values(integrity[0])[0] !== 'ok') throw new Error('Database integrity check failed');
   if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Database foreign key check failed');
@@ -15,8 +15,8 @@ function verify(db: Database.Database): void {
 }
 
 /** The caller owns the returned connection and must close it. */
-export function openDatabase(file: string, migrationSql?: string): Database.Database {
-  const db = new Database(file);
+export function openDatabase(file: string, migrationSql?: string): SqliteDatabase {
+  const db = new SqliteDatabase(file);
   try {
     db.pragma('foreign_keys = ON');
     db.pragma('busy_timeout = 5000');
@@ -47,13 +47,13 @@ export function openDatabase(file: string, migrationSql?: string): Database.Data
 }
 
 /** Future migrations must call this on a unique destination before changing an existing database. */
-export async function backupBeforeMigration(db: Database.Database, destination: string): Promise<void> {
+export async function backupBeforeMigration(db: SqliteDatabase, destination: string): Promise<void> {
   if (existsSync(destination)) throw new Error('Backup destination already exists');
   await db.backup(destination);
-  const copy = new Database(destination, { readonly: true, fileMustExist: true });
+  const copy = new SqliteDatabase(destination, { readonly: true, fileMustExist: true });
   try { verify(copy); } finally { copy.close(); }
 }
 
-export function immediateTransaction<T>(db: Database.Database, action: () => T): T {
+export function immediateTransaction<T>(db: SqliteDatabase, action: () => T): T {
   return db.transaction(action).immediate();
 }

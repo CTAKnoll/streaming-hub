@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type {SqliteDatabase} from './driver';
 import { randomUUID } from 'node:crypto';
 import { fail, ok, ViewerIdSchema, SetIdSchema, ViewerSchema, ViewerSetSchema, type ViewerId, type SetId, type Viewer, type ViewerSet, type Selection, type Result } from '../../domain/contracts';
 
@@ -7,7 +7,7 @@ type ViewerRow = { id: string; display_name: string; archived_at_ms: number | nu
 
 export class Viewers {
   private confirmedId: SetId | null = null;
-  constructor(private readonly db: Database.Database, private readonly now: () => number = Date.now) {}
+  constructor(private readonly db: SqliteDatabase, private readonly now: () => number = Date.now) {}
 
   private run<T>(action: () => Result<T>): Result<T> {
     try { return action(); } catch { return fail('IO_ERROR', 'Unable to access viewer data'); }

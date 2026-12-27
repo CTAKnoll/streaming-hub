@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
+import {SqliteDatabase} from '../../src/infrastructure/sqlite/driver';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -28,11 +28,11 @@ test('failed migration rolls back and incompatible versions are rejected', () =>
   const dir = mkdtempSync(join(tmpdir(), 'hub-failure-')); const file = join(dir, 'db');
   try {
     assert.throws(() => openDatabase(file, 'BEGIN IMMEDIATE; CREATE TABLE partial (id INTEGER); INVALID SQL;'));
-    const raw = new Database(file);
+    const raw = new SqliteDatabase(file);
     assert.equal(raw.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='partial'").pluck().get(), 0);
     raw.pragma('user_version = 99'); raw.close();
     assert.throws(() => openDatabase(file), /Incompatible database schema version/);
-    const again = new Database(file); assert.equal(again.pragma('user_version', {simple:true}), 99); again.close();
+    const again = new SqliteDatabase(file); assert.equal(again.pragma('user_version', {simple:true}), 99); again.close();
   } finally { rmSync(dir, {recursive:true, force:true}); }
 });
 
