@@ -1,0 +1,34 @@
+import {z} from 'zod';
+export const ViewerIdSchema=z.uuid().brand<'viewer'>();
+export const SetIdSchema=z.uuid().brand<'viewerSet'>();
+export const LaunchIdSchema=z.uuid().brand<'launch'>();
+export const ProfileIdSchema=z.uuid().brand<'profile'>();
+export type ViewerId=z.infer<typeof ViewerIdSchema>;
+export type SetId=z.infer<typeof SetIdSchema>;
+export type LaunchId=z.infer<typeof LaunchIdSchema>;
+export type ProfileId=z.infer<typeof ProfileIdSchema>;
+export const ViewerSchema=z.strictObject({id:ViewerIdSchema,name:z.string().trim().min(1).max(100),archived:z.boolean()});
+export const ViewerSetSchema=z.strictObject({id:SetIdSchema,members:z.tuple([ViewerIdSchema]).rest(ViewerIdSchema)});
+export const SelectionSchema=z.strictObject({set:ViewerSetSchema.nullable(),confirmed:z.boolean()});
+export type Viewer=z.infer<typeof ViewerSchema>;
+export type ViewerSet=z.infer<typeof ViewerSetSchema>;
+export type Selection=z.infer<typeof SelectionSchema>;
+export const ErrorSchema=z.strictObject({code:z.enum(['INVALID_INPUT','NOT_FOUND','BUSY','UNSUPPORTED','AUTH_REQUIRED','UNAVAILABLE','AMBIGUOUS','IO_ERROR','CANCELLED','INTERNAL']),message:z.string().max(240),retryable:z.boolean()});
+export type Failure={ok:false,error:z.infer<typeof ErrorSchema>};
+export type Result<T>={ok:true,value:T}|Failure;
+export const ok=<T>(value:T):Result<T>=>({ok:true,value});
+export const fail=(code:Failure['error']['code'],message:string,retryable=false):Failure=>({ok:false,error:{code,message,retryable}});
+export interface Clock {nowMs():number}
+export interface ViewerSetDriver {resolve(ids:readonly ViewerId[]):Promise<Result<ViewerSet>>;close():Promise<void>}
+export const ServiceIdSchema=z.enum(['prime','crunchyroll','hulu','appletv','netflix','plex','youtube','raiplay','nowtv','steam']);
+export type ServiceId=z.infer<typeof ServiceIdSchema>;
+export const CapabilitySchema=z.enum(['unverified','supported','unsupported']);
+export const ServiceSchema=z.strictObject({id:ServiceIdSchema,label:z.string(),enabled:z.boolean(),launch:CapabilitySchema,region:z.string().regex(/^[A-Z]{2}$/).nullable(),tier:z.string().max(80).nullable()});
+export type Service=z.infer<typeof ServiceSchema>;
+export const DisplaySchema=z.strictObject({id:z.string(),label:z.string(),x:z.number().int(),y:z.number().int(),width:z.number().positive(),height:z.number().positive(),primary:z.boolean()});
+export type Display=z.infer<typeof DisplaySchema>;
+export const DisplaySelectionSchema=z.strictObject({displays:z.array(DisplaySchema),selected:DisplaySchema.nullable(),fallback:z.boolean()});
+export const StateSchema=z.enum(['idle','preparing','waiting_window','active','return_requested','waiting_close','restoring','completed','failed','interrupted']);
+export type State=z.infer<typeof StateSchema>;
+export const LaunchStatusSchema=z.strictObject({id:LaunchIdSchema.nullable(),state:StateSchema,message:z.string().max(240),manualClose:z.boolean()});
+export type LaunchStatus=z.infer<typeof LaunchStatusSchema>;

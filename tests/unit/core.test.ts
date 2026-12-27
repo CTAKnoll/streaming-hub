@@ -1,0 +1,12 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {checkViewerSet,fakeViewer} from '../support/viewer-contract';
+import {dispatch,type Handlers} from '../../src/main/ipc';
+import {ok} from '../../src/domain/contracts';
+test('CORE-01 fake matches shared assertions',()=>checkViewerSet(async()=>fakeViewer()));
+test('CORE-01 faulty driver rejected',async()=>{await assert.rejects(checkViewerSet(async()=>({...fakeViewer(),resolve:async()=>ok({}) as never})));});
+test('CORE-02 invalid IPC never reaches privileged handler',async()=>{let calls=0;const handlers={'launch.start':()=>{calls++;return ok({});}} as unknown as Handlers;
+ assert.equal((await dispatch(handlers,'launch.start',{serviceId:'netflix',url:'file:///secret'},true)).ok,false);
+ assert.equal((await dispatch(handlers,'launch.start',{serviceId:'netflix'},false)).ok,false);
+ assert.equal((await dispatch(handlers,'unknown' as never,{},true)).ok,false);assert.equal(calls,0);
+ assert.equal((await dispatch(handlers,'launch.start',{serviceId:'netflix'},true)).ok,false);assert.equal(calls,1);
+});

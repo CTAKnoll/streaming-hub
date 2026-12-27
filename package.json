@@ -11,16 +11,28 @@
   },
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron . --dev",
-    "smoke": "electron . --smoke",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron . --dev",
+    "smoke": "npm run build && electron . --smoke",
     "diag": "electron . --diag-launch",
     "art": "electron . --fetch-art",
     "shot": "electron . --shot",
-    "pack": "electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/node_modules($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js"
+    "pack": "npm run build && electron-packager . --out dist --overwrite --asar --icon build/icon.ico --ignore \"^/dist($|/)\" --ignore \"^/profiles($|/)\" --ignore \"^/\\.claude($|/)\" --ignore \"^/\\.github($|/)\" --ignore \"^/docs($|/)\" --ignore \"^/tests($|/)\" --ignore \"^/compiled/tests($|/)\" --ignore \"^/src($|/)\" --asar.unpack \"**/*.node\" --ignore \"^/config\\.json$\" --ignore \"^/config\\.example\\.json$\" --ignore \"^/tiles($|/)\" --win32metadata.ProductName=\"HTPC Launcher\" --win32metadata.FileDescription=\"HTPC Kiosk Launcher\" && node build/postpack.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && node --check main.js && node --check preload.js && node --check renderer/renderer.js",
+    "test:unit": "tsc && node --test compiled/tests/unit/*.test.js",
+    "test:integration": "tsc && node --test compiled/tests/integration/*.test.js",
+    "test:contract": "npm run test:unit && npm run test:integration"
   },
   "devDependencies": {
-    "@electron/packager": "^20.2.0",
-    "electron": "^43.3.0"
+    "@electron/packager": "20.2.0",
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "24.10.1",
+    "electron": "43.3.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "better-sqlite3": "12.6.2",
+    "zod": "4.1.13"
   }
 }

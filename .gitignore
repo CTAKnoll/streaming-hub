@@ -13,3 +13,5 @@ build/logos/
 
 # assistant/dev tooling
 .claude/
+compiled/
+*.sqlite*
