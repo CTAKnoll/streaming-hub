@@ -57,7 +57,8 @@ test('bounded queue, per-stream gaps, retention and rotation', async () => {
 test('invalid capture does not enter queue; permanent rejection is counted', async () => {
   const box = await openOutbox(name());
   await box.setPermission({enabled: true, revision: 'r'});
-  await assert.rejects(box.capture({...(capture(1) as object), unexpected: 'secret'} as Capture));
+  const bad = {...capture(1), unexpected: 'secret'};
+  await assert.rejects(box.capture(bad));
   const item = await box.capture(capture(1)); assert.ok(item);
   await box.settle([item], {results: [{eventId: item.event.eventId, result: 'rejected-permanent', code: 'INVALID_INPUT'}]});
   assert.deepEqual(await box.status(), {pending: 0, lost: 1});
