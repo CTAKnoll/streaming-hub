@@ -9,7 +9,7 @@ import {temporaryDatabase} from '../support/database';
 import {fixtureObservationApp, seedObservation} from '../support/observation-db';
 import {observation} from '../support/observation';
 
-test('WP08 OBS-01/03 committed delivery with lost ACK survives queue and hub restart', {timeout: 10_000}, async () => {
+test('WP08 OBS-01/03 committed delivery with lost ACK survives queue and hub restart', {timeout: 10_000}, async t => {
   const disk = temporaryDatabase();
   const queueName = `delivery-${crypto.randomUUID()}`;
   let box = await openOutbox(queueName);
@@ -49,7 +49,9 @@ test('WP08 OBS-01/03 committed delivery with lost ACK survives queue and hub res
     try {
       assert.equal((await socket.timeout(2000).emitWithAck('bridge:hello', {protocolVersion: 1})).ok, true);
       socket.emit('bridge:events', {recordingRevision: queued.revision, events: [queued.event]}, () => { acknowledged = true; });
-      await afterCommit;
+      await Promise.race([afterCommit,new Promise<never>((_,reject)=>{
+        t.signal.addEventListener('abort',()=>reject(t.signal.reason),{once:true});
+      })]);
       assert.equal(disk.db.prepare('SELECT count(*) FROM playback_event').pluck().get(), 1);
       assert.deepEqual(await box.pending(10), [queued]);
       socket.close(); // The real commit has completed, but the bridge cannot reply yet.

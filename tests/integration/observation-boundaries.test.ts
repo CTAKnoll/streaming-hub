@@ -8,7 +8,7 @@ import {temporaryDatabase} from '../support/database';
 import {fixtureObservationApp,launchId,observed,seedObservation,sourceId} from '../support/observation-db';
 import {id,observation} from '../support/observation';
 
-test('WP07 OBS-02 exact batch bound reaches ingest, oversize frame and over-count write nothing', {timeout:10_000},async()=>{
+test('WP07 OBS-02 exact batch bound reaches ingest, oversize frame and over-count write nothing', {timeout:10_000},async context=>{
   const t=temporaryDatabase();
   try {
     seedObservation(t.db);
@@ -28,7 +28,10 @@ test('WP07 OBS-02 exact batch bound reaches ingest, oversize frame and over-coun
       assert.equal(factCount(),0);
       assert.deepEqual((await request('bridge:events',{recordingRevision,events})).results,
         events.map(event=>({eventId:event.eventId,result:'accepted'})));
-      const disconnected=new Promise<void>(resolve=>socket.once('disconnect',()=>resolve()));
+      const disconnected=new Promise<void>((resolve,reject)=>{
+        socket.once('disconnect',()=>resolve());
+        context.signal.addEventListener('abort',()=>reject(context.signal.reason),{once:true});
+      });
       socket.emit('bridge:events',{recordingRevision,events:[observation(MAX_BATCH+1)],padding:'x'.repeat(MAX_FRAME_BYTES+1)});
       await disconnected;
       assert.equal(factCount(),MAX_BATCH);

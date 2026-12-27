@@ -39,9 +39,20 @@ test('duplicate keys reject the entire preview with the logical row number', () 
     {ok: false, code: 'DUPLICATE_KEY', row: 3});
 });
 
-test('UTF-8 byte limit precedes parsing and row count is bounded', () => {
+test('WP16 IMP-01 UTF-8 byte limit precedes parsing', () => {
   assert.deepEqual(parseHistory('é'.repeat(historyMaxBytes / 2 + 1), 'json'), {ok: false, code: 'TOO_LARGE'});
   assert.notEqual((parseHistory(' '.repeat(historyMaxBytes), 'json') as {code?: string}).code, 'TOO_LARGE');
-  assert.equal(parseHistory(json(Array(5001).fill(row)), 'json').ok, false);
-  assert.equal(parseHistory(`${header}\n${'r1,m1,movie,1,,,\n'.repeat(5001)}`, 'csv').ok, false);
+});
+
+test('WP16 IMP-01 accepts 5,000 valid distinct rows and rejects row 5,001 independently of duplicates', () => {
+  const rows=Array.from({length:5001},(_,index)=>({...row,recordKey:`row-${index+1}`}));
+  for(const format of ['json','csv'] as const){
+    const text=(count:number)=>format==='json' ? json(rows.slice(0,count)) :
+      [header,...rows.slice(0,count).map(({recordKey})=>`${recordKey},m1,movie,123,,,`)].join('\n');
+    const atLimit=parseHistory(text(5000),format);
+    assert.ok(atLimit.ok);
+    assert.equal(atLimit.rows.length,5000);
+    assert.equal(atLimit.rows.at(-1)?.data.recordKey,'row-5000');
+    assert.deepEqual(parseHistory(text(5001),format),{ok:false,code:'INVALID_INPUT'});
+  }
 });
