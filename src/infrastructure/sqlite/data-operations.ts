@@ -4,6 +4,7 @@ import {basename,dirname,join,resolve} from 'node:path';
 import {backupBeforeMigration,openDatabase,verifyClosedDatabase,verifySnapshot} from './database';
 import type {SqliteDatabase} from './driver';
 import {ObservationPolicy} from './observation-policy';
+import {manualHistoryRow} from '../../domain/history';
 
 export async function dailyBackup(db:SqliteDatabase,directory:string,now=Date.now(),retain=7) {
   if (!Number.isSafeInteger(retain) || retain<1) throw new Error('Invalid backup retention');
@@ -99,7 +100,7 @@ const exportColumns={
   playback_event:'event_id,protocol_version,source_stream_id,source_sequence,viewing_session_id,source_media_id,occurred_at_ms,received_at_ms,clock_epoch,monotonic_ms,event_type,position_ms,runtime_ms,rate,player_state,foreground_state,accepted_payload_digest,provenance_json',
   import_run:'id,service_id,assigned_viewer_set_id,importer_version,started_at_ms,finished_at_ms,status',
   import_record:'id,service_id,first_import_run_id,default_viewer_set_id,created_at_ms',
-  import_record_revision:'id,import_record_id,import_run_id,source_media_id,occurred_at_ms,reported_status,reported_position_ms,reported_runtime_ms,payload_digest,received_at_ms',
+  import_record_revision:'id,import_record_id,import_run_id,source_media_id,occurred_at_ms,time_precision,reported_status,reported_position_ms,reported_runtime_ms,payload_digest,received_at_ms',
   import_run_record:'import_run_id,source_row_number,import_record_id,revision_id',
   reconciliation_link:'id,import_record_id,matched_viewing_session_id,matched_import_record_id,status,method,confidence,supersedes_id,created_at_ms',
   manual_assertion:'id,viewer_set_id,work_id,edition_id,target_work_id,timeline_id,assertion_kind,position_ms,user_supplied_viewed_at_ms,recorded_at_ms',
@@ -113,8 +114,26 @@ const exportColumns={
 } as const;
 
 export function exportHistory(db:SqliteDatabase,destination:string,now=Date.now()): void {
-  const data=db.transaction(()=>Object.fromEntries(Object.entries(exportColumns)
-    .map(([table,fields])=>[table,db.prepare(`SELECT ${fields} FROM ${table}`).all()])))();
+  const {data,identities}=db.transaction(()=>{
+    const data=Object.fromEntries(Object.entries(exportColumns)
+      .map(([table,fields])=>[table,db.prepare(`SELECT ${fields} FROM ${table}`).all()]));
+    const identities=new Map<string,unknown>();
+    for (const row of db.prepare(`SELECT r.id,r.source_payload_json,run.importer_version
+      FROM import_record_revision r JOIN import_run run ON run.id=r.import_run_id`).all()) {
+      let identity=null;
+      if (row.importer_version==='manual-v1') {
+        try {
+          const parsed=manualHistoryRow.safeParse(JSON.parse(String(row.source_payload_json)));
+          if (parsed.success) {
+            const {recordKey,mediaKey,kind}=parsed.data;
+            identity={version:1,recordKey,mediaKey,kind};
+          }
+        } catch { /* Invalid JSON has no recognized identity. */ }
+      }
+      identities.set(String(row.id),identity);
+    }
+    return {data,identities};
+  })();
   // Provenance is a fixed safe projection, not arbitrary JSON from another adapter.
   const events = data.playback_event.map(({provenance_json,...row})=>{
     let parsed: {kind?:unknown;association?:unknown} | null = null;
@@ -124,6 +143,8 @@ export function exportHistory(db:SqliteDatabase,destination:string,now=Date.now(
   });
   // Exclusive create: exporting must never overwrite any existing file.
   writeFileSync(destination,JSON.stringify({format:'streaming-hub-history',version:1,timeUnit:'ms',
-    exportedAtMs:now,sensitivity:'Private household viewing data',data:{...data,playback_event:events}},null,2)+'\n',
+    exportedAtMs:now,sensitivity:'Private household viewing data',data:{...data,playback_event:events,
+      // Unknown importer versions and invalid payloads retain the revision with a null identity.
+      import_record_revision:data.import_record_revision.map(row=>({...row,manual_identity:identities.get(String(row.id))??null}))}},null,2)+'\n',
   {flag:'wx',mode:0o600});
 }
