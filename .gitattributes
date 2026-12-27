@@ -1,0 +1,2 @@
+# The production build verifies the exact bytes of this migration.
+/migrations/001_core_schema.sql text eol=lf
