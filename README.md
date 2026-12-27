@@ -4,7 +4,7 @@ Local Electron application based on Jacopo De Rosa's MIT-licensed HTPC Kiosk Lau
 
 ## Development
 
-Windows PC with Microsoft Edge and Node 24.18.1 or newer in the 24.x series. Pin Electron to 43.3.0 (embedded Node 24.18.1). From the repository root:
+Windows PC with Microsoft Edge and Node 24.18.1 or newer in the 24.x series. The project pins Electron to 43.10.1. From the repository root:
 
 ```sh
 npm ci
