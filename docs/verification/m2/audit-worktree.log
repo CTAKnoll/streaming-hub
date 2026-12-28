@@ -1,0 +1,107 @@
+
+> htpc-kiosk-launcher@1.0.0 typecheck
+> tsc --noEmit
+
+
+> htpc-kiosk-launcher@1.0.0 test:contract
+> npm run test:unit && npm run test:integration
+
+
+> htpc-kiosk-launcher@1.0.0 test:unit
+> tsc && node --test compiled/tests/unit/*.test.js
+
+✔ CORE-02 config deterministic and rejects unsafe extra properties without overwrite (5.577876ms)
+✔ CORE-02 legacy config accepts known provider homepage and rejects execution authority (3.455485ms)
+✔ OBS-01 initial playback confirms at 15 seconds, without duplicate credit (8.770162ms)
+✔ PTR-01 seek landing and close do not confirm; exact threshold after seek (3.047087ms)
+✔ TIME-02 2x, pause and buffer, background, invalid gaps and epoch resets (3.616384ms)
+✔ PTR-01 rejects wrong intervals and prior confirmation across discontinuity (0.816696ms)
+✔ PTR-02 read-only group target, incompatible cuts, and a known unavailable successor (1.783892ms)
+✔ TIME-03 series scope change, bonus, incomplete metadata and declaration (0.331499ms)
+✔ CORE-01 fake matches shared assertions (1.738393ms)
+✔ CORE-01 faulty driver rejected (1.070096ms)
+✔ CORE-02 invalid IPC never reaches privileged handler (2.39479ms)
+✔ WIN-01 dashboard startup preselection, explicit confirm, dirty selection and no stale launch (112.802715ms)
+✔ WIN-01 dashboard keyboard back, modal cancel and focus after refresh (33.184558ms)
+✔ FIX-01 dashboard confirmation, cancel/no write, whole-launch actions and remembered choice (56.712256ms)
+✔ exact v1 JSON and CSV produce numbered preview rows with unknown fields preserved (5.259878ms)
+✔ malformed, extra, unsafe, and contradictory data are rejected without leaking input (1.523293ms)
+✔ duplicate keys reject the entire preview with the logical row number (0.362498ms)
+✔ UTF-8 byte limit precedes parsing and row count is bounded (13.360543ms)
+✔ WIN-01 admission, duplicate return, actual closure and stale return (5.811875ms)
+✔ WIN-01 cancellation prevents late window effects (2.521589ms)
+✔ WIN-01 timeout restores and releases admission (42.501917ms)
+✔ WIN-01 manual close and display loss restore (3.394185ms)
+✔ WIN-01 constructor recovers stale launches and failures restore (0.473098ms)
+✔ WIN-01 journal failure cannot acknowledge successful return or permit another launch (2.27189ms)
+✔ OBS-02 strict variants share a validated trace and reject unknown data and versions (15.522433ms)
+✔ opt out, restart, lost ack and scoped acknowledgements (25.191292ms)
+✔ bounded queue, per-stream gaps, retention and rotation (7.431168ms)
+✔ invalid capture does not enter queue; permanent rejection is counted (3.007387ms)
+✔ OBS-01 ordered four anchors and duplicate delivery (8.146165ms)
+✔ TIME-01 multiplicity, boundaries, compatible timelines and unknown runtime (0.520398ms)
+✔ TIME-02 rate, background, pause, gap and epoch (2.43909ms)
+✔ discontinuities, seek pre-anchor, assignment and clamping (11.131953ms)
+✔ CAT-01: only explicit connected local inventory can establish access (2.37889ms)
+✔ player emits strict samples without inventing transitions or missing fields (5.198378ms)
+✔ independent evidence and a new identity are required (1.075795ms)
+✔ verified window is placed, closed, and closure observed (1.777492ms)
+✔ unrelated and ambiguous windows cannot authorize close (0.336699ms)
+✔ timeout and cancellation do not claim a late arrival (0.342099ms)
+✔ PID reuse and lost display prevent effects; manual close is observed (0.378898ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1050.159186
+
+> htpc-kiosk-launcher@1.0.0 test:integration
+> tsc && node --test compiled/tests/integration/*.test.js
+
+✔ REV-01: optional offers and independent explicit category evidence (23.726998ms)
+✔ REV-01: dismissal creates no rating and rejects subsequent automatic review (11.56465ms)
+✔ FIX-01 correction rolls back, exclusion is independent of attribution, undo preserves raw and manual intent (41.520022ms)
+✔ IMP-01 import identities, revisions, ambiguity and excluded exact match; explicit assertions do not create playback (35.907845ms)
+✔ OPS-01 disk backup and corrupt restore safety; restore policy and source revoked; export excludes secrets (61.825234ms)
+✔ fresh database, reopen, integrity and verified backup preserve data (29.992771ms)
+✔ upgrade a version 1 file once and preserve a verified pre-upgrade database (18.997018ms)
+✔ failed migration rolls back and incompatible versions are rejected (2.19789ms)
+✔ foreign keys and correction target constraints are enforced (8.407364ms)
+✔ event identity, sequence and ledger immutability (9.28906ms)
+✔ OBS-01 on disk: kill before commit, kill after commit before ack, recover, and compare clean control (430.627451ms)
+✔ OBS-03/05 unknown same-profile stream, changed policy window, duplicate after disable and revocation (18.040923ms)
+✔ OBS-04 late boundary fills ordered evidence without rewriting raw membership; late bound data inherits correction (34.84665ms)
+✔ OBS-02 actual loopback websocket: origin, auth, version, malformed siblings, revocation and port conflict (83.135843ms)
+✔ PTR-02 shared E6/E7 playback respects confirmation, ahead solo and independent solo pointers (29.576173ms)
+✔ WIN-01 actual journal recovers interrupted launch and commits terminal state without evidence (22.065805ms)
+✔ CORE-02 service settings and display fallback remain safe and persist (17.884123ms)
+✔ platform browser defaults keep Windows Edge and Linux Chrome separate (12.428346ms)
+✔ browser profiles refuse linked directories and unexpected stored references (10.262656ms)
+✔ CORE-01 shared viewer-set contract on SQLite (16.031131ms)
+✔ identity, explicit selection, reopen and archival preserve history (16.006131ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 885.643197
+
+> htpc-kiosk-launcher@1.0.0 build
+> tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js
+
+Production import and immutable migration checks passed
+
+> htpc-kiosk-launcher@1.0.0 test:electron-db
+> node build/run-electron-db-check.js
+
+{"electron":"43.10.1","node":"24.24.0","sqlite":"3.54.1","schema":2,"reopen":"pass"}
+
+> htpc-kiosk-launcher@1.0.0 build:extension-lab
+> node build/build-extension-lab.cjs
+
+Built disposable MV3 extension lab in dist/extension-lab

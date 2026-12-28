@@ -4,7 +4,7 @@ import {dispatch,registry,type Handlers} from './ipc';import {applyDisplay,displ
 import {historyHandlers} from './history';
 import {catalogHandlers} from './catalog';
 import {scheduleBackups} from './backup-schedule';
-import {openDatabase} from '../infrastructure/sqlite/database';import {Services,findEdge} from '../infrastructure/sqlite/services';import {Viewers} from '../infrastructure/sqlite/viewers';import {DisplayPreference} from '../infrastructure/sqlite/display';import {SqliteLaunchJournal} from '../infrastructure/sqlite/launch-journal';import {ManualSupervisor} from '../infrastructure/playback/manual-supervisor';import {ManagedLaunchCoordinator} from '../application/launch-coordinator';import {loadConfig,writeConfig} from '../infrastructure/config';import {readLegacyConfig} from '../infrastructure/legacy-config';import {fail,ok,LaunchIdSchema,type LaunchStatus} from '../domain/contracts';
+import {openDatabase} from '../infrastructure/sqlite/database';import {Services} from '../infrastructure/sqlite/services';import {Viewers} from '../infrastructure/sqlite/viewers';import {DisplayPreference} from '../infrastructure/sqlite/display';import {SqliteLaunchJournal} from '../infrastructure/sqlite/launch-journal';import {ManualSupervisor} from '../infrastructure/playback/manual-supervisor';import {defaultBrowser} from '../infrastructure/playback/browsers';import {ManagedLaunchCoordinator} from '../application/launch-coordinator';import {loadConfig,writeConfig} from '../infrastructure/config';import {readLegacyConfig} from '../infrastructure/legacy-config';import {fail,ok,LaunchIdSchema,type LaunchStatus} from '../domain/contracts';
 export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean){
  mkdirSync(data,{recursive:true});
  const configFile=join(data,'hub-config.json');const conf=loadConfig(configFile);if(!conf.ok)throw new Error(conf.error.message);
@@ -18,10 +18,11 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
   const allowed=new Set(legacy.value.services);
   db.transaction(()=>{for(const service of services.list()){if(service.id!=='steam')services.configure({id:service.id,enabled:allowed.has(service.id),region:service.region,tier:service.tier});}db.prepare("INSERT INTO app_setting(key,value_json,updated_at_ms) VALUES('legacy.imported','true',?)").run(Date.now());})();
  }
- // Preserve default upstream profiles if an approved legacy config exists. No credential reads.
+ // Preserve default upstream Edge profiles if an approved legacy config exists.
+ const browser=defaultBrowser();
  const location=db.prepare("SELECT value_json FROM app_setting WHERE key='profile.root'").get() as {value_json:string}|undefined;
  const legacyRoot=join(dirname(resolve(legacyFile)),'profiles'), managedRoot=join(resolve(data),'profiles');
- const profileRoot:unknown=location?JSON.parse(location.value_json):legacy.value?legacyRoot:managedRoot;
+ const profileRoot:unknown=location?JSON.parse(location.value_json):legacy.value&&browser?.id==='edge'?legacyRoot:managedRoot;
  if(profileRoot!==legacyRoot&&profileRoot!==managedRoot)throw new Error('Profile directory migration requires review');
  if(!location)db.prepare("INSERT INTO app_setting(key,value_json,updated_at_ms) VALUES('profile.root',?,?)").run(JSON.stringify(profileRoot),Date.now());
  const target=()=>pref.get(displays());
@@ -40,9 +41,9 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  },{clock:{nowMs:Date.now},id:()=>LaunchIdSchema.parse(randomUUID()),windowMs:cfg.launch.windowMs,closeMs:cfg.launch.closeMs});
  const busy=()=>['preparing','waiting_window','active','return_requested','waiting_close','restoring'].includes(coordinator.status().state);
  const notifySelection=<T extends {ok:boolean}>(v:T)=>{if(v.ok)notify({kind:'selection'});return v;};
- const handlers:Handlers={
-  ...historyHandlers(db,win,viewers,busy,()=>notify({kind:'selection'}),smoke),
-  ...catalogHandlers(db,viewers,services,busy,input=>handlers['launch.start'](input)),
+  const handlers:Handlers={
+   ...historyHandlers(db,win,viewers,busy,()=>notify({kind:'selection'}),smoke),
+   ...catalogHandlers(db,viewers,services,busy,input=>handlers['launch.start'](input)),
  'viewer.list':()=>viewers.list(),
  'viewer.create':({name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.create(name)),
  'viewer.rename':({id,name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.rename(id,name)),
@@ -58,7 +59,7 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
   if(busy())return fail('BUSY','A launch is already active');
   if(smoke)return fail('UNSUPPORTED','Launch disabled in smoke mode');
   const s=viewers.current();if(!s.ok||!s.value.confirmed||!s.value.set)return fail('INVALID_INPUT','Confirm viewers before launching');
-  const c=services.command(serviceId,profileRoot,findEdge());if(!c.ok)return c;
+  const c=services.command(serviceId,browser?.id==='edge'?profileRoot:managedRoot,browser);if(!c.ok)return c;
   const display=target().selected;activeDisplay=display?.id??null;
   return coordinator.start({serviceId,profileId:c.value.profileId,setId:s.value.set.id,command:c.value.command,display});
  },
@@ -75,6 +76,6 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  const displayChange=()=>{const selection=target();if(busy()){if(activeDisplay&&!selection.displays.some(d=>d.id===activeDisplay))coordinator.displayLost();}else if(!smoke&&!selection.selected)applyDisplay(win,null);notify({kind:'display'});};
  screen.on('display-removed',displayChange);screen.on('display-added',displayChange);screen.on('display-metrics-changed',displayChange);
   const stopBackups=scheduleBackups(data,!smoke);
- return {initialDisplay:target().selected,dispose(){if(disposed)return;disposed=true;stopBackups();globalShortcut.unregisterAll();screen.removeListener('display-removed',displayChange);screen.removeListener('display-added',displayChange);screen.removeListener('display-metrics-changed',displayChange);for(const key of Object.keys(registry))ipcMain.removeHandler(key);db.close();}};
+  return {initialDisplay:target().selected,dispose(){if(disposed)return;disposed=true;stopBackups();globalShortcut.unregisterAll();screen.removeListener('display-removed',displayChange);screen.removeListener('display-added',displayChange);screen.removeListener('display-metrics-changed',displayChange);for(const key of Object.keys(registry))ipcMain.removeHandler(key);db.close();}};
  }catch(error){db.close();throw error;}
 }

@@ -1,0 +1,57 @@
+✖ AUDIT correction: reassignment, exclusion, undo restores reassigned pointer (40.468626ms)
+✖ AUDIT export: unverified manual-history media identity survives export (14.366338ms)
+✔ AUDIT backup: nine days retain seven verified snapshots and preserve unrelated files (62.205332ms)
+✔ AUDIT backup failure: invalid destination leaves source facts and pointers intact (18.030222ms)
+✔ AUDIT restore: sidecar blocks replacement without modifying original bytes (22.289004ms)
+✔ AUDIT recording: global and service permissions are both required across repository instances (9.640159ms)
+✔ AUDIT selection: correction and remembered selection roll back together (23.028901ms)
+✔ AUDIT resolution: local mapping uses as-of cutoff without rewriting raw facts (16.699129ms)
+✔ AUDIT socket bounds: over-count rejected; oversized frame disconnected before insertion (80.231755ms)
+✔ AUDIT claims: wrong source, expiry, reuse, existing stream, terminal launch and offer bound (11.992048ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 487.765403
+
+✖ failing tests:
+
+test at docs/verification/m2/audit-probes.cjs:33:1
+✖ AUDIT correction: reassignment, exclusion, undo restores reassigned pointer (40.468626ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 15000
+  
+      at TestContext.<anonymous> (/home/ctknoll/streaming-hub/docs/verification/m2/audit-probes.cjs:45:12)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 15000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at docs/verification/m2/audit-probes.cjs:49:1
+✖ AUDIT export: unverified manual-history media identity survives export (14.366338ms)
+  AssertionError [ERR_ASSERTION]: Export must retain the only known media identity of a manual import
+      at TestContext.<anonymous> (/home/ctknoll/streaming-hub/docs/verification/m2/audit-probes.cjs:70:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

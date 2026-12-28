@@ -1,0 +1,19 @@
+{
+  "root": "/home/ctknoll/streaming-hub",
+  "scratch": "/tmp/opencode/m2-playwright-sxSH9u",
+  "results": [
+    "Attribution cancel writes nothing",
+    "UI reassignment updates pointer and current viewers",
+    "UI exclude then undo restores Bob pointer and preserves raw observations",
+    "Recording preferences default off; global/per-service changes saved",
+    "Import preview/cancel writes nothing and defaults to unknown",
+    "Manual import commits as unknown and repeated import is idempotent",
+    "Explicit import assignment uses confirmed Bob selection",
+    "UI export retains unmapped manual title identity",
+    "Export refuses to overwrite existing files",
+    "Native-dialog cancellation leaves import data unchanged",
+    "Malformed manual import rejected without writes",
+    "Category review validates required fields and persists individual rating",
+    "Restart preserves selection (requires reconfirmation), pointers, imports, reviews and recording choices"
+  ]
+}

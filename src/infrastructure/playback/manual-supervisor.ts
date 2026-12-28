@@ -1,12 +1,12 @@
 import {spawn} from 'node:child_process';
 import {fail,ok,type LaunchId,type Display} from '../../domain/contracts';
 import type {WindowSupervisor,LaunchCommand,SpawnContext,OwnedWindow,WindowCandidate} from '../../application/ports/playback';
-// Until Windows proof is established, admit normal browser launch only.
+// Until window ownership can be proved, admit normal browser launch only.
 // Never derive ownership from spawn PID, titles or elapsed time.
 export class ManualSupervisor implements WindowSupervisor{
  async listCandidateWindows():Promise<readonly WindowCandidate[]>{return [];}
  async spawnProvider(command:LaunchCommand,launchId:LaunchId){
-  if(process.platform!=='win32')return fail('UNSUPPORTED','Edge launch requires Windows');
+   if(process.platform!=='win32'&&process.platform!=='linux')return fail('UNSUPPORTED','Browser launch requires Windows or Linux');
   return new Promise<import('../../domain/contracts').Result<SpawnContext>>(resolve=>{
    try{const child=spawn(command.executable,[...command.args],{shell:false,detached:true,stdio:'ignore',windowsHide:false});child.once('error',()=>resolve(fail('IO_ERROR','Browser invocation failed')));child.once('spawn',()=>{child.unref();resolve(ok({launchId,pid:child.pid??null}));});}catch{resolve(fail('IO_ERROR','Browser invocation failed'));}
   });

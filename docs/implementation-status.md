@@ -17,6 +17,8 @@
 
 **27 December 2026 · WP07–19 · engineering checkpoint; M2 acceptance OPEN**
 
+**Independent audit follow-up (28 December):** [repair verification and actual-app Playwright audit](verification/m2/reverification.md) confirms both reported defects fixed at `9360da8`: build, 42 unit tests, 35 integration tests and all 10 original audit probes pass. Thirteen actual Electron UI workflow checks also pass, including correction undo, import/export, recording preferences, reviews and restart persistence. Live collection and target-device acceptance remain open. The [original audit](verification/m2/audit.md) retains historical failures and coverage findings.
+
 The repository contains integrated M2 work and a disposable observation lab. The desktop app still does not enable live browser collection. No real provider accounts, histories, Plex server, devices, or production app-data directories were used. No changes were pushed, and M3 was not started.
 
 ## Resume state
@@ -63,6 +65,8 @@ Six direct Terra assignments, separate worktrees, two concurrent maximum. Sol re
 - Failed checks retained in `docs/verification/m2/failed-checks.md`; do not interpret the fixture/engineering passes as commercial telemetry or Windows acceptance.
 
 ## Exact instruction for the next Sol session
+
+**Conditional M3 planning:** The [Sol assignment's conditional M3 development conditions](inputs/streaming_hub_sol_prompt.md#conditional-m3-development-while-m2-collection-acceptance-is-open) govern any explicitly authorized transition before M2 acceptance. Hardware checks may await user presence; inactive collection and local implementation gaps remain unfinished M2 work. This documentation update does not authorize M3 execution. On authorization, record the permitted slices and deferred gates here; the M2-only resume instruction below applies until then.
 
 > Stay on branch `m2` at this checkpoint. Read `docs/implementation-status.md`, `docs/M2-operations.md`, the Sol assignment and the relevant ES/WP rules. Preserve the existing uncommitted browser work. Verify M2 revision `f33e619` and rerun `npm ci`, `npm run typecheck`, `npm run test:contract`, `npm run build`, `npm run test:electron-db`, `npm run build:extension-lab` and the disposable GUI/package smoke. With an authorized real Windows/Edge setup, first close the harmless M1 smoke/ownership and M2 installed-lab checks; then prove an extension-controlled tab claim with harmless media. Only after the user authorizes and participates, probe normal playback on one commercial service and verify the M2 pause/seek/replay/late/restore cases end to end. Enable a verified capability subset only; otherwise keep launch-only, cite the blocker and ask for a senior decision. Finish the open local and device items listed above, recording actual evidence, and document Plex separately. Do not start M3 until M2 acceptance is decided and the user directs continuation.
 

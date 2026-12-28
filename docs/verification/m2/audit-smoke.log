@@ -1,0 +1,11 @@
+
+> htpc-kiosk-launcher@1.0.0 smoke
+> npm run build && node build/run-smoke.js
+
+
+> htpc-kiosk-launcher@1.0.0 build
+> tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js
+
+Production import and immutable migration checks passed
+[smoke] SQLite and validated preload handlers passed
+[smoke] Electron exited and the disposable profile was removed
