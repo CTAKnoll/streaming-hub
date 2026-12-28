@@ -6,6 +6,7 @@ import {fixtureObservationApp,seedObservation,seedBinding,observed,launchId,sour
 import {id,observation} from '../support/observation';
 import {Viewers} from '../../src/infrastructure/sqlite/viewers';
 import {assignment,eventContext} from '../../src/infrastructure/sqlite/corrections';
+import {Observations} from '../../src/infrastructure/sqlite/observations';
 import {pointer} from '../../src/infrastructure/sqlite/pointer-writer';
 import {dispatch,type Handlers} from '../../src/main/ipc';
 import type {SqliteDatabase} from '../../src/infrastructure/sqlite/driver';
@@ -39,8 +40,9 @@ async function fixture(db:SqliteDatabase) {
   db.prepare("UPDATE launch_session SET state='completed' WHERE id=?").run(launchId);
   const other=id(200), otherBinding=id(201);
   db.prepare("INSERT INTO launch_session(id,service_id,service_profile_id,initial_viewer_set_id,state,started_at_ms) VALUES (?,'fixture','profile',?,'active',?)").run(other,alice.value.id,observed-2000);
-  const nonce=app.bindings.offer(sourceId,other,'https://example.invalid/');
-  assert.ok(app.claim(source,{nonce,bindingId:otherBinding,streamKey:'other-player'}));
+  const otherApp=new Observations(db,()=>observed-200);
+  const nonce=otherApp.bindings.offer(sourceId,other,'https://example.invalid/');
+  assert.ok(otherApp.claim(source,{nonce,bindingId:otherBinding,streamKey:'other-player'}));
   const otherEvents=[1,2,3,4].map(n=>({...observation(n),eventId:id(210+n),streamKey:'other-player',launchBindingId:otherBinding,sourceMedia:{key:'synthetic-movie',kind:'movie'},segmentKey:'other-movie'} as WireEvent));
   assert.ok((await app.accept(source,{recordingRevision:app.permission(source).revision,events:otherEvents})).every(x=>x.result==='accepted'));
   db.prepare("UPDATE launch_session SET state='completed' WHERE id=?").run(other);
@@ -61,6 +63,9 @@ test('recent launch IPC reassigns all episodes, excludes and undoes without chan
   const t=temporaryDatabase();try{
     const f=await fixture(t.db), raw=facts(t.db), unrelated=effective(t.db,f.otherEvents),
       unrelatedPointer=pointer(t.db,f.alice.id,'movie');
+    for(const event of f.otherEvents)assert.equal(eventContext(t.db,event.eventId)?.launchId,f.other);
+    assert.ok(unrelated.every(x=>x.viewerSetId===f.alice.id && x.included));
+    assert.equal(unrelatedPointer.target?.positionMs,15000);
     assert.deepEqual(await f.call('history.recent',{}),{ok:true,value:{id:launchId,label:'Synthetic',startedAtMs:observed-1000}});
     assert.equal(new Set(f.events.map(e=>eventContext(t.db,e.eventId)?.viewingId)).size,3);
     const assigned=await f.call('history.reassign',{id:launchId,members:[f.bobId]});assert.ok(assigned.ok);assert.equal(typeof assigned.value,'string');
