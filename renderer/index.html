@@ -1,4 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file:; connect-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Streaming Hub</title><link rel="stylesheet" href="styles.css"></head><body>
-<header><h1>Streaming Hub</h1><nav aria-label="Main navigation"><button data-route="home" data-focus="nav-home">Home</button><button data-route="services" data-focus="nav-services">Services</button><button data-route="settings" data-focus="nav-settings">Settings</button></nav></header>
+<header><h1>Streaming Hub</h1><nav aria-label="Main navigation"><button data-route="home" data-focus="nav-home">Home</button><button data-route="services" data-focus="nav-services">Services</button><button data-route="media" data-focus="nav-media" id="media-nav">Media</button><button data-route="settings" data-focus="nav-settings">Settings</button></nav></header>
 <main><p id="message" role="status" aria-live="polite"></p><section id="selection"><h2>Who's watching?</h2><p id="selection-status"></p><div id="viewers" class="row"></div><button id="add-viewer-home">Add viewer</button><button id="confirm-viewers">Confirm viewers</button></section><section id="home"><h2>Quick access</h2><div id="home-services" class="grid"></div><div id="recent-history" hidden></div></section><section id="services" hidden><h2>Services</h2><div id="service-tiles" class="grid"></div></section><section id="settings" hidden><h2>Settings</h2><h3>Viewers</h3><div id="manage-viewers"></div><button id="add-viewer">Add viewer</button><h3>Service configuration</h3><div id="service-settings"></div><h3>Display</h3><p id="display-status"></p><div id="displays"></div><h3>Local viewing history</h3><div id="history-settings"></div></section><section aria-label="Launch status"><h2>Launch status</h2><p id="launch-status">Loading…</p><button id="return" hidden>Return or cancel</button></section></main>
+<template id="media-layout"><section id="media" hidden aria-labelledby="media-title"><h2 id="media-title">Media</h2>
+ <div id="media-overview">
+  <form id="catalog-search"><label for="catalog-term">Search watchable titles</label> <input id="catalog-term" maxlength="120" required><button type="submit" id="catalog-submit">Search</button></form>
+  <p>Search uses local availability evidence only. Live catalog sources are not connected.</p><div id="catalog-results"></div>
+  <h3>Watch Later</h3><div id="watchlist-results"></div>
+  <h3>Continue Watching · saved targets</h3><p>Live collection unavailable. A saved target is not a viewing or completion report.</p><div id="continue-results"></div>
+  <h3>History &amp; Analytics</h3><p id="analytics-status"></p>
+  <label for="analytics-viewer">History scope</label> <select id="analytics-viewer" disabled></select>
+  <h4>Observed intervals</h4><div id="analytics-observed"></div>
+  <h4>Imported and manual claims (not measurements)</h4><div id="analytics-asserted"></div>
+ </div><div id="media-detail" hidden></div>
+</section></template>
 <dialog id="editor"><form id="editor-form"><h2 id="editor-title"></h2><p id="editor-error" role="alert"></p><div id="editor-fields"></div><div class="row"><button type="submit">Save</button><button type="button" id="editor-cancel">Cancel</button></div></form></dialog><footer>Arrow keys or D-pad to move · Enter or A to select · Escape or B to go back</footer><script src="../compiled/src/renderer/hub.js"></script></body></html>

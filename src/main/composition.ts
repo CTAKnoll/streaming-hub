@@ -2,6 +2,7 @@ import {app,BrowserWindow,globalShortcut,ipcMain,screen} from 'electron';
 import {join,dirname,resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {randomUUID} from 'node:crypto';import {mkdirSync,existsSync} from 'node:fs';
 import {dispatch,registry,type Handlers} from './ipc';import {applyDisplay,displays} from './display-electron';
 import {historyHandlers} from './history';
+import {catalogHandlers} from './catalog';
 import {scheduleBackups} from './backup-schedule';
 import {openDatabase} from '../infrastructure/sqlite/database';import {Services,findEdge} from '../infrastructure/sqlite/services';import {Viewers} from '../infrastructure/sqlite/viewers';import {DisplayPreference} from '../infrastructure/sqlite/display';import {SqliteLaunchJournal} from '../infrastructure/sqlite/launch-journal';import {ManualSupervisor} from '../infrastructure/playback/manual-supervisor';import {ManagedLaunchCoordinator} from '../application/launch-coordinator';import {loadConfig,writeConfig} from '../infrastructure/config';import {readLegacyConfig} from '../infrastructure/legacy-config';import {fail,ok,LaunchIdSchema,type LaunchStatus} from '../domain/contracts';
 export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean){
@@ -41,6 +42,7 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  const notifySelection=<T extends {ok:boolean}>(v:T)=>{if(v.ok)notify({kind:'selection'});return v;};
  const handlers:Handlers={
   ...historyHandlers(db,win,viewers,busy,()=>notify({kind:'selection'}),smoke),
+  ...catalogHandlers(db,viewers,services,busy,input=>handlers['launch.start'](input)),
  'viewer.list':()=>viewers.list(),
  'viewer.create':({name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.create(name)),
  'viewer.rename':({id,name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.rename(id,name)),

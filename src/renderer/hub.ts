@@ -13,7 +13,11 @@ type HubAPI = {
    undo:HubRequest<'history.undo'>;importPreview:HubRequest<'history.importPreview'>;importCommit:HubRequest<'history.importCommit'>;
    export:HubRequest<'history.export'>};
   recording?:{get:HubRequest<'recording.get'>;set:HubRequest<'recording.set'>};
-  review?:{targets:HubRequest<'review.targets'>;rate:HubRequest<'review.rate'>};
+   review?:{targets:HubRequest<'review.targets'>;rate:HubRequest<'review.rate'>};
+   catalog?:{search:HubRequest<'catalog.search'>;detail:HubRequest<'catalog.detail'>;open:HubRequest<'catalog.open'>};
+   watchlist?:{list:HubRequest<'watchlist.list'>;change:HubRequest<'watchlist.change'>};
+   continuing?:{list:HubRequest<'continue.list'>};
+   analytics?:{observed:HubRequest<'analytics.observed'>;asserted:HubRequest<'analytics.asserted'>};
  onChange(callback:(notice:{kind:'launch'|'selection'|'settings'|'display',id?:string})=>void):()=>void;
 };
 interface Window {hub?:HubAPI}
@@ -43,7 +47,9 @@ interface Window {hub?:HubAPI}
   function focusable(root:ParentNode=editor.open?editor:document){return [...root.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled])')].filter(e=>!e.closest('[hidden]')&&e.getClientRects().length>0);}
  const keyOf=(e:HTMLElement|null)=>e?.dataset.focus||e?.id||null;
  function restoreFocus(key:string|null){const all=focusable();(all.find(e=>keyOf(e)===key)??all[0])?.focus();}
- function closeEditor(){const key=keyOf(invoker);editor.close();saveEditor=null;restoreFocus(key);}
+  function closeEditor(){const key=keyOf(invoker);editor.close();saveEditor=null;
+   const submit=$('editor-form').querySelector<HTMLButtonElement>('button[type=submit]');if(submit)submit.textContent='Save';
+   restoreFocus(key);}
  $('editor-cancel').onclick=closeEditor;editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});$<HTMLFormElement>('editor-form').onsubmit=async e=>{e.preventDefault();if(saveEditor&&await saveEditor())closeEditor();};
  if(!api){say('Application connection unavailable.');return;}
   const connected=api;
@@ -53,7 +59,7 @@ interface Window {hub?:HubAPI}
   let lastCorrection:{launch:Recent['id'];id:string}|null=null;
  const active=()=>!!launch?.id&&!['idle','completed','failed','interrupted'].includes(launch.state);
  const confirmed=()=>!dirty&&selection?.confirmed===true&&selection.set?.members.length===chosen.size&&selection.set.members.every(id=>chosen.has(id));
- function updateSelection(){ $('selection-status').textContent=confirmed()?'Viewers confirmed':chosen.size?'Confirm these viewers before launching.':'Select at least one viewer. Add viewers in Settings or below.';confirm.disabled=!chosen.size||active(); }
+  function updateSelection(){ $('selection-status').textContent=confirmed()?'Viewers confirmed':chosen.size?'Confirm these viewers before launching.':'Select at least one viewer. Add viewers in Settings or below.';confirm.disabled=!chosen.size||active();if(route==='media')void refreshSavedMedia(); }
  function renderViewers(){
   const box=clear('viewers'),manage=clear('manage-viewers');
   for(const v of viewers.filter(v=>!v.archived)){
@@ -65,7 +71,7 @@ interface Window {hub?:HubAPI}
   }
   $<HTMLButtonElement>('add-viewer').disabled=$<HTMLButtonElement>('add-viewer-home').disabled=active();updateSelection();
  }
- confirm.onclick=async()=>{const set=await call(connected.viewerSet.resolve({members:[...chosen]}));if(!set)return;const value=await call(connected.viewerSet.confirmCurrent({id:set.id}));if(value){selection=value;dirty=false;const key=keyOf(document.activeElement as HTMLElement);renderViewers();restoreFocus(key);say('Viewers confirmed.');}};
+  confirm.onclick=async()=>{const set=await call(connected.viewerSet.resolve({members:[...chosen]}));if(!set)return;const value=await call(connected.viewerSet.confirmCurrent({id:set.id}));if(value){selection=value;dirty=false;const key=keyOf(document.activeElement as HTMLElement);renderViewers();if(route==='media')void renderAnalytics();restoreFocus(key);say('Viewers confirmed.');}};
  function addViewer(){edit('Add viewer',()=>field('Name','',{max:100}),input=>async()=>{const r=await call(connected.viewer.create({name:input.value}));if(r){chosen.add(r.id);dirty=true;await refresh();}return !!r;});}
  $('add-viewer').onclick=$('add-viewer-home').onclick=addViewer;
  function renderServices(){
@@ -143,24 +149,207 @@ interface Window {hub?:HubAPI}
    }));
   }
  $('return').onclick=async()=>{if(launch?.id){const r=await call(connected.launch.return({id:launch.id}));if(r){launch=r;renderLaunch();}await refresh();}};
- function setRoute(next:string){route=next;for(const id of ['home','services','settings'])$(id).hidden=id!==route;document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.route===route)));}
+  const catalog=connected.catalog,watchlist=connected.watchlist,continuing=connected.continuing;
+  const mediaLayout=document.getElementById('media-layout') as HTMLTemplateElement|null;
+  if(mediaLayout&&catalog&&watchlist&&continuing)$('settings').before(mediaLayout.content.cloneNode(true));
+  else document.getElementById('media-nav')?.setAttribute('hidden','');
+  type Card=import('../domain/catalog').CatalogCard;
+  type Offer=import('../domain/catalog').OfferDecision;
+  let savedEpoch=0,searchEpoch=0,detailEpoch=0,detailFocus:string|null=null,searchTerm='',shownSet:string|null=null;
+  const currentSet=()=>confirmed()?selection?.set?.id??null:null;
+  const canWatch=(o:Offer)=>o.access==='confirmed'||o.access==='unverified';
+  function mediaText(parent:HTMLElement,text:string,tag='p') {const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;}
+  function offerLabel(o:Offer) {
+   const label=services.find(s=>s.id===o.serviceId)?.label??o.serviceId;
+   let price='';
+   if(o.price)try{
+    const fmt=new Intl.NumberFormat(undefined,{style:'currency',currency:o.price.currency});
+    price=' · '+fmt.format(o.price.minorUnits/10**(fmt.resolvedOptions().maximumFractionDigits??2));
+   }catch{/* No displayable currency format. */}
+   const cost=o.cost==='additional'?' · Additional cost'+price:o.cost==='included'?' · Included':o.cost==='free'?' · Free':'';
+   return label+cost+(o.access==='unverified'?' · Availability unverified':'');
+  }
+  function closeMediaDetail(focus=true) {
+   detailEpoch++;$('media-detail').hidden=true;clear('media-detail');$('media-overview').hidden=false;
+   if(focus)restoreFocus(detailFocus);
+   detailFocus=null;
+  }
+  async function detailMedia(id:string,key:string,position?:number|null,editionId:string|null=null) {
+   if(!catalog||!watchlist)return;
+   const epoch=++detailEpoch,setId=currentSet();
+   const detail=await call(catalog.detail({workId:id,editionId}));
+   if(!detail||route!=='media'||epoch!==detailEpoch||setId!==currentSet())return;
+   detailFocus=key;$('media-overview').hidden=true;
+   const box=clear('media-detail');box.hidden=false;
+   mediaText(box,detail.work.title,'h3');
+   const intendedEdition=detail.editions.find(e=>e.id===editionId);
+   if(intendedEdition)mediaText(box,'Intended edition: '+intendedEdition.label);
+   if(detail.overview)mediaText(box,detail.overview);
+   if(position!=null)mediaText(box,`Saved position: ${formatPosition(position)}. Seek manually if the provider offers it.`);
+   const available=detail.offers.filter(canWatch);
+   if(!available.length)mediaText(box,detail.offers.some(o=>o.access==='inaccessible')
+    ?'Known inaccessible offers; no eligible service for this title.':'No eligible availability evidence for this title.');
+   for(const offer of available) {
+    const edition=detail.editions.find(e=>e.id===offer.editionId);
+    const b=button('Open '+offerLabel(offer)+(edition?' · '+edition.label:''),'media-offer-'+offer.offerId,()=>{
+     if(!setId||setId!==currentSet()||active()){say('Confirm viewers before launching.');return;}
+     edit('Open service homepage?',()=>{
+      mediaText($('editor-fields'),`Find “${detail.work.title}”${edition||intendedEdition?' · '+(edition??intendedEdition)?.label:''} manually on the service homepage. This does not start the title or seek.`);
+      if(offer.cost==='additional')mediaText($('editor-fields'),'Additional cost may apply. The hub will not buy, rent, or subscribe.');
+      return null;
+     },()=>async()=>{
+      if(setId!==currentSet()||active())return false;
+      const started=await call(catalog.open({setId,workId:detail.work.id,editionId,offerId:offer.offerId,acceptAdditionalCost:offer.cost==='additional'}));
+      if(!started)return false;launch=started;renderLaunch();return true;
+     });
+     $('editor-form').querySelector<HTMLButtonElement>('button[type=submit]')!.textContent='Open homepage';
+    });
+    b.disabled=!setId||active();box.append(b);
+   }
+   const save=button('Save to Watch Later','media-save',async()=>{
+    if(!setId||currentSet()!==setId||active())return;
+    if(await call(watchlist.change({setId,workId:id,saved:true}))){
+     say('Saved to Watch Later for the current viewers.');void refreshSavedMedia();
+    }
+   });
+   save.disabled=!setId||active();
+   const back=button('Back to media','media-back',()=>{closeMediaDetail();void refreshSavedMedia();});
+   box.append(save,back);back.focus();
+  }
+  const formatPosition=(ms:number)=>{
+   const seconds=Math.floor(ms/1000);
+   return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+  };
+  function mediaCard(parent:HTMLElement,card:Card,prefix:string,id:string|null=card.work.id,position?:number|null,editionId:string|null=null) {
+   const key=prefix+card.work.id;
+   const row=document.createElement('div');row.className='setting-row';
+   const offers=card.offers.filter(canWatch);
+   mediaText(row,card.work.title+(card.work.year?` (${card.work.year})`:'')+
+    (offers.length?' · '+offers.map(offerLabel).join(' / '):
+     card.offers.some(o=>o.access==='inaccessible')?' · Inaccessible':' · No eligible availability evidence'),'span');
+   if(id)row.append(button('Details: '+card.work.title,key,()=>detailMedia(id,key,position,editionId)));
+   parent.append(row);return row;
+  }
+  function more(parent:HTMLElement,next:string|null,after:string|null,key:string,fetch:(after:string|null)=>unknown) {
+   if(after)parent.append(button('First page',key+'-first',()=>fetch(null)));
+   if(next)parent.append(button('Next page',key+'-next',()=>fetch(next)));
+  }
+  async function runSearch(after:string|null=null) {
+   if(!catalog||!searchTerm)return;
+   const epoch=++searchEpoch,term=searchTerm;
+   const result=await call(catalog.search({term,after}));
+   if(!result||epoch!==searchEpoch||route!=='media')return;
+   const key=keyOf(document.activeElement as HTMLElement);
+   const box=clear('catalog-results');
+   if(!result.items.length)mediaText(box,result.next?'No eligible results on this page.':'No eligible results.');
+   for(const card of result.items)mediaCard(box,card,'search-');
+   more(box,result.next,after,'search',runSearch);
+   if(key&&document.activeElement===document.body)restoreFocus(key);
+  }
+  async function refreshSavedMedia(watchAfter:string|null=null,continueAfter:string|null=null) {
+   if(!watchlist||!continuing||!mediaLayout)return;
+   const setId=currentSet(),epoch=++savedEpoch;
+   if(shownSet!==setId){
+    closeMediaDetail(false);clear('watchlist-results');clear('continue-results');
+    clear('analytics-observed');clear('analytics-asserted');shownSet=setId;
+    $<HTMLSelectElement>('analytics-viewer').value='';
+   }
+   if(!setId) {
+    clear('watchlist-results').textContent='Confirm viewers to see their Watch Later list.';
+    clear('continue-results').textContent='Confirm viewers to see their saved targets.';
+    $('analytics-status').textContent='Confirm viewers to see their local history.';
+    $<HTMLSelectElement>('analytics-viewer').disabled=true;
+    return;
+   }
+   const [list,cont]=await Promise.all([call(watchlist.list({setId,after:watchAfter})),call(continuing.list({setId,after:continueAfter}))]);
+   if(route!=='media'||epoch!==savedEpoch||setId!==currentSet())return;
+   const key=keyOf(document.activeElement as HTMLElement);
+   const savedBox=clear('watchlist-results'),continueBox=clear('continue-results');
+   if(list){
+    if(!list.items.length)mediaText(savedBox,'No saved titles on this page.');
+    for(const card of list.items){
+     const row=mediaCard(savedBox,card,'saved-');
+     const remove=button('Remove '+card.work.title,'remove-'+card.work.id,async()=>{
+      if(currentSet()===setId&&!active()&&await call(watchlist.change({setId,workId:card.work.id,saved:false})))void refreshSavedMedia(watchAfter,continueAfter);
+     });remove.disabled=active();row.append(remove);
+    }
+    more(savedBox,list.next,watchAfter,'watchlist',after=>refreshSavedMedia(after,continueAfter));
+   }else mediaText(savedBox,'Watch Later unavailable.');
+   if(cont){
+    if(!cont.items.length)mediaText(continueBox,'No stored targets on this page. Viewing progress is unknown.');
+    for(const card of cont.items){
+     const intent=card.progress.intended;
+     const row=mediaCard(continueBox,card,'continue-',intent?.workId??null,intent?.positionMs,intent?.editionId);
+     mediaText(row,intent?`${intent.targetTitle??'Unknown title'}${intent.positionMs===null?'':' · '+formatPosition(intent.positionMs)} · ${intent.provenance} source`:
+      'Stored target could not be resolved. No next episode inferred.');
+    }
+    more(continueBox,cont.next,continueAfter,'continue',after=>refreshSavedMedia(watchAfter,after));
+   }else mediaText(continueBox,'Saved targets unavailable.');
+   if(key&&document.activeElement===document.body)restoreFocus(key);
+  }
+  const searchForm=document.getElementById('catalog-search') as HTMLFormElement|null;
+  if(searchForm)searchForm.onsubmit=e=>{
+   e.preventDefault();searchTerm=$<HTMLInputElement>('catalog-term').value.trim();void runSearch();
+  };
+  let analyticsEpoch=0;
+  async function renderAnalytics(observedAfter:string|null=null,assertedAfter:string|null=null) {
+   if(!connected.analytics||!mediaLayout)return;
+   const setId=currentSet(),epoch=++analyticsEpoch;
+   const observedBox=clear('analytics-observed'),assertedBox=clear('analytics-asserted');
+   const picker=$<HTMLSelectElement>('analytics-viewer');
+   const previous=picker.value;
+   picker.replaceChildren();
+   const exact=document.createElement('option');exact.value='';exact.textContent='Exact current group';picker.append(exact);
+   const members=viewers.filter(v=>selection?.set?.members.includes(v.id)&&!v.archived);
+   for(const viewer of members){
+    const option=document.createElement('option');option.value=viewer.id;option.textContent=viewer.name+' · individual history';picker.append(option);
+   }
+   const chosenViewer=members.find(v=>v.id===previous);
+   picker.value=chosenViewer?.id??'';picker.disabled=!setId;
+   $('analytics-status').textContent=setId?'Live collection unavailable. These are local evidence pages, not complete viewing totals.':
+    'Confirm viewers to see their local history.';
+   if(!setId)return;
+   const scope:import('../domain/catalog').HistoryScope=chosenViewer?{kind:'viewer',setId,viewerId:chosenViewer.id}:{kind:'exact',setId};
+   const [observed,asserted]=await Promise.all([
+    call(connected.analytics.observed({scope,after:observedAfter})),call(connected.analytics.asserted({scope,after:assertedAfter})),
+   ]);
+   if(route!=='media'||epoch!==analyticsEpoch||setId!==currentSet())return;
+   if(!observed||!observed.items.length)mediaText(observedBox,'No attributable measured intervals on this page. Viewing remains unknown.');
+   if(!asserted||!asserted.items.length)mediaText(assertedBox,'No included imported or manual assertions on this page.');
+   if(observed?.truncated)mediaText(observedBox,'Some streams exceeded the analysis limit. Results are incomplete.');
+   for(const row of observed?.items??[])mediaText(observedBox,`${row.title??'Unknown title'} · ${formatPosition(row.activeMs)} active · ${formatPosition(row.contentMs)} played content · ${formatPosition(row.uniqueMs)} unique content (per stream/timeline)${row.measuredCount?' · '+row.measuredCount+' measured viewing(s) in this evidence':' · completion unknown'}`);
+   for(const [i,row] of (asserted?.items??[]).entries()){
+    const line=mediaText(assertedBox,`${row.title??'Unknown title'} · ${row.source} · reported ${row.reported.replaceAll('_',' ')}${row.atMs===null?' · viewing time unknown':' · '+new Date(row.atMs).toLocaleDateString()}`);
+    const id=row.workId,key='asserted-detail-'+i;
+    if(id)line.append(' ',button('Details: '+(row.title??'Unknown title'),key,()=>detailMedia(id,key)));
+   }
+   more(observedBox,observed?.next??null,observedAfter,'observed',after=>renderAnalytics(after,assertedAfter));
+   more(assertedBox,asserted?.next??null,assertedAfter,'asserted',after=>renderAnalytics(observedAfter,after));
+  }
+  if(searchForm)$('analytics-viewer').onchange=()=>{void renderAnalytics();};
+  function setRoute(next:string){
+   if(route==='media'&&next!=='media'){closeMediaDetail(false);searchEpoch++;}
+   route=next;for(const id of ['home','services','settings','media']){const section=document.getElementById(id);if(section)section.hidden=id!==route;}
+   document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.route===route)));
+   if(route==='media'){void refreshSavedMedia();void renderAnalytics();void runSearch();}
+  }
  document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(b=>b.onclick=()=>setRoute(b.dataset.route??'home'));
  let refreshEpoch=0;
   async function refresh(reset=false){const epoch=++refreshEpoch;const [v,s,c,d,l,r,rec]=await Promise.all([call(connected.viewer.list({})),call(connected.service.list({})),call(connected.viewerSet.getCurrent({})),call(connected.display.list({})),call(connected.launch.status({})),history?call(history.recent({})):null,recording?call(recording.get({})):null]);if(epoch!==refreshEpoch)return;
-   const key=keyOf(document.activeElement as HTMLElement);if(v)viewers=v;if(s)services=s;if(c){selection=c;if(reset)dirty=false;if(reset||!dirty)chosen=new Set(c.set?.members??[]);}chosen=new Set([...chosen].filter(id=>viewers.some(v=>v.id===id&&!v.archived)));if(l){launch=l;renderLaunch();}if(d)renderDisplays(d);renderViewers();renderServices();renderRecent(r);renderHistorySettings(rec);if(!editor.open)restoreFocus(key);
+    const key=keyOf(document.activeElement as HTMLElement);if(v)viewers=v;if(s)services=s;if(c){selection=c;if(reset)dirty=false;if(reset||!dirty)chosen=new Set(c.set?.members??[]);}chosen=new Set([...chosen].filter(id=>viewers.some(v=>v.id===id&&!v.archived)));if(l){launch=l;renderLaunch();}if(d)renderDisplays(d);renderViewers();renderServices();renderRecent(r);renderHistorySettings(rec);if(route==='media')void renderAnalytics();if(!editor.open)restoreFocus(key);
  }
  function move(dx:number,dy:number){const all=focusable();if(!all.length)return;const current=document.activeElement as HTMLElement;if(!all.includes(current)){all[0].focus();return;}const a=current.getBoundingClientRect();const ax=a.x+a.width/2,ay=a.y+a.height/2;
   let best:HTMLElement|undefined,score=Infinity;for(const b of all){if(b===current)continue;const r=b.getBoundingClientRect(),x=r.x+r.width/2-ax,y=r.y+r.height/2-ay,along=x*dx+y*dy,cross=Math.abs(x*dy-y*dx);if(along<=2)continue;const cost=along+cross*3;if(cost<score){score=cost;best=b;}}
   if(!best){const idx=all.indexOf(current);best=all[(idx+(dx+dy>0?1:-1)+all.length)%all.length];}best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'});
  }
- function back(){if(editor.open)closeEditor();else if(route!=='home'){setRoute('home');restoreFocus('nav-home');}}
+  function back(){if(editor.open)closeEditor();else if(route==='media'&&!$('media-detail').hidden)closeMediaDetail();else if(route!=='home'){setRoute('home');restoreFocus('nav-home');}}
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();back();return;}if((e.target as HTMLElement).tagName==='SELECT'||((e.target as HTMLElement).tagName==='INPUT'&&(e.target as HTMLInputElement).type!=='checkbox'))return;const dir:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};if(dir[e.key]){e.preventDefault();move(...dir[e.key]);}});
  let prior:boolean[]=[],lastDir='',repeatAt=0;
  function poll(now:number){let pad:Gamepad|null|undefined;try{pad=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected);}catch{}if(pad){const pressed=(i:number)=>!!pad?.buttons[i]?.pressed;const x=pressed(14)?-1:pressed(15)?1:Math.abs(pad.axes[0]??0)>.55?Math.sign(pad.axes[0]):0;const y=pressed(12)?-1:pressed(13)?1:Math.abs(pad.axes[1]??0)>.55?Math.sign(pad.axes[1]):0;const dx=x&&Math.abs(pad.axes[0]??0)>=Math.abs(pad.axes[1]??0)?x:y?0:x,dy=dx?0:y;const key=dx||dy?dx+','+dy:'';
   if(key&&(key!==lastDir||now>=repeatAt)){const focused=document.activeElement as HTMLElement;
    if(focused.tagName==='SELECT'&&dy){const sel=focused as HTMLSelectElement;sel.selectedIndex=Math.max(0,Math.min(sel.options.length-1,sel.selectedIndex+dy));}
    else move(dx,dy);repeatAt=now+(key===lastDir?150:350);}lastDir=key;
- if(prior.length&&pressed(0)&&!prior[0]){const el=document.activeElement as HTMLElement;if(el.tagName==='BUTTON'||(el as HTMLInputElement).type==='checkbox')el.click();}
+  if(prior.length&&pressed(0)&&!prior[0]){const el=document.activeElement as HTMLElement;if(el.tagName==='BUTTON'||(el as HTMLInputElement).type==='checkbox')el.click();}
  if(prior.length&&pressed(1)&&!prior[1])back();prior=pad.buttons.map(x=>x.pressed);}else{prior=[];lastDir='';}requestAnimationFrame(poll);}
  connected.onChange(()=>{void refresh();});void refresh(true);requestAnimationFrame(poll);
 })();

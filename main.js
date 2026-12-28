@@ -35,11 +35,16 @@ else{
       invalid:await window.hub.launch.start({serviceId:"netflix",url:"file:///test"}),
       recent:await window.hub.history.recent(),recording:await window.hub.recording.get(),
       invalidExport:await window.hub.history.export({path:"file:///test"}),
-      review:await window.hub.review.targets()
+       review:await window.hub.review.targets(),
+       search:await window.hub.catalog.search({term:"smoke",after:null}),
+       unsafeOffer:await window.hub.catalog.open({url:"https://example.invalid/"}),
+       watchlist:await window.hub.watchlist.list({setId:"00000000-0000-4000-8000-000000000001",after:null}),
+       mediaRoute:!!document.getElementById("media")
     }))()`);
     if(!result.bridge||!result.viewers.ok||!result.services.ok||result.invalid.ok||!result.recent.ok||
       result.recent.value!==null||!result.recording.ok||result.recording.value.enabled||
-      result.recording.value.bridgeActive||result.invalidExport.ok||!result.review.ok||result.review.value.length)
+       result.recording.value.bridgeActive||result.invalidExport.ok||!result.review.ok||result.review.value.length||
+       !result.search.ok||result.search.value.items.length||result.unsafeOffer.ok||result.watchlist.ok||!result.mediaRoute)
       throw new Error('Smoke assertions failed');
    app.once('will-quit',()=>console.log('[smoke] SQLite and validated preload handlers passed'));
    app.quit();return;

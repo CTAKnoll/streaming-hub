@@ -1,9 +1,11 @@
 import {z} from 'zod';
 import {ViewerIdSchema,SetIdSchema,LaunchIdSchema,SelectionSchema,ViewerSetSchema,ViewerSchema,ServiceIdSchema,ServiceSchema,DisplaySelectionSchema,LaunchStatusSchema,ErrorSchema,fail,ok,type Result} from '../domain/contracts';
 import {category} from '../domain/category-review';
+import {AssertedHistoryPageSchema,CatalogDetailSchema,ContinuePageSchema,HistoryScopeSchema,ObservedHistoryPageSchema,WorkIdSchema,WorkPageSchema} from '../domain/catalog';
 const empty=z.strictObject({});
 const name=z.string().trim().min(1).max(100);
 const entry=<I extends z.ZodType,O extends z.ZodType>(input:I,output:O)=>({input,output});
+const scopedPage=z.strictObject({setId:SetIdSchema,after:WorkIdSchema.nullable()});
 export const registry={
  'viewer.list':entry(empty,z.array(ViewerSchema)),
  'viewer.create':entry(z.strictObject({name}),ViewerSchema),
@@ -30,6 +32,15 @@ export const registry={
  'recording.set':entry(z.strictObject({enabled:z.boolean(),services:z.record(z.string().max(48),z.boolean())}),z.boolean()),
  'review.targets':entry(empty,z.array(z.strictObject({id:z.string().max(160),title:z.string(),kind:z.enum(['movie','series'])}))),
  'review.rate':entry(z.strictObject({viewerId:ViewerIdSchema,workId:z.string().min(1).max(160),category}),z.uuid()),
+ 'catalog.search':entry(z.strictObject({term:z.string().trim().min(1).max(120),after:WorkIdSchema.nullable()}),WorkPageSchema),
+ 'catalog.detail':entry(z.strictObject({workId:WorkIdSchema,editionId:WorkIdSchema.nullable()}),CatalogDetailSchema),
+ 'watchlist.list':entry(scopedPage,WorkPageSchema),
+ 'watchlist.change':entry(z.strictObject({setId:SetIdSchema,workId:WorkIdSchema,saved:z.boolean()}),z.boolean()),
+ 'continue.list':entry(scopedPage,ContinuePageSchema),
+ 'catalog.open':entry(z.strictObject({setId:SetIdSchema,workId:WorkIdSchema,editionId:WorkIdSchema.nullable(),offerId:WorkIdSchema,
+  acceptAdditionalCost:z.boolean()}),LaunchStatusSchema),
+ 'analytics.observed':entry(z.strictObject({scope:HistoryScopeSchema,after:WorkIdSchema.nullable()}),ObservedHistoryPageSchema),
+ 'analytics.asserted':entry(z.strictObject({scope:HistoryScopeSchema,after:WorkIdSchema.nullable()}),AssertedHistoryPageSchema),
 };
 export type Handlers={[K in keyof typeof registry]:(input:z.infer<(typeof registry)[K]['input']>)=>Result<z.infer<(typeof registry)[K]['output']>>|Promise<Result<z.infer<(typeof registry)[K]['output']>>>};
 export async function dispatch<K extends keyof typeof registry>(handlers:Handlers,key:K,input:unknown,trusted:boolean):Promise<Result<unknown>>{

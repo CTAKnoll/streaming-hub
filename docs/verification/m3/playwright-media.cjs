@@ -1,0 +1,104 @@
+'use strict';
+// Run after npm run build. No real profiles, network access or provider launches.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {join,resolve}=require('node:path');
+const {tmpdir}=require('node:os');
+const {_electron}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const root=resolve(__dirname,'../../..');
+const load=p=>require(join(root,'compiled',p));
+const scratch=fs.mkdtempSync(join(process.env.HTPC_TEST_TMP||tmpdir(),'hub-m3-'));
+const data=join(scratch,'profile');
+const evidence=join(scratch,'evidence');fs.mkdirSync(data);fs.mkdirSync(evidence);
+const {openDatabase}=load('src/infrastructure/sqlite/database');
+const {seedMediaHub}=load('tests/support/media-hub');
+const {fixtureTime}=load('tests/support/observation-db');
+const now=fixtureTime+1000;
+const file=join(data,'hub.sqlite');
+let app,page,db;
+const results=[],errors=[];
+const pass=text=>{results.push(text);console.log('PASS',text);};
+const click=name=>page.getByRole('button',{name,exact:true}).click();
+const waitText=(id,text)=>page.locator(id).getByText(text).first().waitFor();
+const count=table=>db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+async function start() {
+ app=await _electron.launch({executablePath:join(root,'node_modules/electron/dist/electron'),
+  args:[join(scratch,'entry.cjs'),'--dev','--no-sandbox'],env:{...process.env,HTPC_CONFIG:join(scratch,'absent-config.json')}});
+ page=await app.firstWindow();
+ page.setDefaultTimeout(10000);
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.locator('#viewers button').first().waitFor();
+ await app.context().tracing.start({screenshots:true,snapshots:true});
+ assert.equal(await app.evaluate(({app})=>app.getPath('userData')),data);
+ db=openDatabase(file);
+}
+async function stop(name) {
+ if(!app)return;
+ await app.context().tracing.stop({path:join(evidence,name+'.zip')}).catch(()=>{});
+ db?.close();db=null;await app.close();app=null;
+}
+(async()=>{
+ const seed=openDatabase(file);
+ const fixture=await seedMediaHub(seed,now);
+ seed.close();
+ fs.writeFileSync(join(scratch,'entry.cjs'),`
+   require('electron').app.setPath('userData',${JSON.stringify(data)});
+   const start=Date.now();const real=Date.now.bind(Date);Date.now=()=>${now}+real()-start;
+   require(${JSON.stringify(join(root,'main.js'))});`);
+ await start();
+ await click('Alex');await click('Blair');await click('Confirm viewers');
+ await page.getByText('Viewers confirmed.',{exact:true}).waitFor();
+ await click('Media');
+ await waitText('#continue-results','Episode 6 · 0:15 · observed source');
+ await waitText('#analytics-observed','0:15 active');
+ assert.match(await page.locator('#analytics-status').innerText(),/Live collection unavailable/);
+ pass('Confirmed pair sees stored episode and attributed observations, not a complete viewing report');
+ await page.getByLabel('Search watchable titles').fill('Matinee');
+ assert.equal(await page.locator('#catalog-results button').count(),0);
+ await click('Search');
+ await waitText('#catalog-results','Availability unverified');
+ assert.equal(await page.locator('#catalog-results').getByText('Matinee Metadata Only').count(),0);
+ await page.locator('#catalog-results').getByRole('button',{name:'Details: Matinee Rentals'}).click();
+ await page.locator('#media-detail').getByRole('button',{name:/^Open Prime Video · Additional cost/}).click();
+ await waitText('#editor','The hub will not buy, rent, or subscribe');
+ await page.keyboard.press('Escape');
+ await page.locator('#editor').waitFor({state:'hidden'});
+ assert.equal(count('launch_session'),1);
+ await click('Save to Watch Later');
+ await page.getByText('Saved to Watch Later for the current viewers.').waitFor();
+ assert.equal(db.prepare('SELECT viewer_set_id FROM watchlist_entry').get().viewer_set_id,fixture.pair.id);
+ await page.keyboard.press('Escape');
+ await waitText('#watchlist-results','Matinee Rentals');
+ pass('Explicit local search, access/cost badges, cancelled homepage handoff, and exact-pair save');
+ await click('Home');await click('Do not include in history');await click('Save');
+ await click('Media');await waitText('#analytics-observed','No attributable measured intervals');
+ await waitText('#continue-results','No stored targets');
+ await click('Home');await click('Undo last history change');
+ await page.getByText('History change undone. Current viewers have not changed.').waitFor();
+ await click('Media');await waitText('#analytics-observed','0:15 active');
+ assert.equal(count('playback_event'),4);
+ assert.equal(count('review_offer'),0);
+ pass('Exclusion and undo refresh M3 projections without new observations or review offers');
+ await click('Blair');
+ await waitText('#watchlist-results','Confirm viewers');
+ await click('Confirm viewers');
+ await waitText('#watchlist-results','No saved titles');
+ await waitText('#analytics-asserted','manual · reported progress');
+ await waitText('#analytics-observed','No attributable measured intervals');
+ await page.getByLabel('History scope').selectOption(fixture.alex);
+ await waitText('#analytics-observed','0:15 active');
+ pass('Changing exact sets clears the old list; an explicit individual view can include shared observations');
+ await click('Blair');await click('Confirm viewers');await waitText('#watchlist-results','Matinee Rentals');
+ await page.screenshot({path:join(evidence,'media.png')});
+ await stop('first-run');await start();await click('Media');
+ await waitText('#watchlist-results','Confirm viewers');
+ await click('Confirm viewers');await waitText('#watchlist-results','Matinee Rentals');
+ pass('Watch Later persists across restart and requires renewed confirmation');
+ assert.deepEqual(errors,[]);
+ await stop('restart');
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
+ await stop('failed');
+ const report={scratch,results,errors,success:!process.exitCode};
+ fs.writeFileSync(join(evidence,'results.json'),JSON.stringify(report,null,2)+'\n');
+ console.log(JSON.stringify(report));
+});

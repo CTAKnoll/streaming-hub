@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld('hub', Object.freeze({
     importCommit:request('history.importCommit'),export:request('history.export')}),
   recording: Object.freeze({get:request('recording.get'),set:request('recording.set')}),
   review: Object.freeze({targets:request('review.targets'),rate:request('review.rate')}),
+  catalog: Object.freeze({search:request('catalog.search'),detail:request('catalog.detail'),open:request('catalog.open')}),
+  watchlist: Object.freeze({list:request('watchlist.list'),change:request('watchlist.change')}),
+  continuing: Object.freeze({list:request('continue.list')}),
+  analytics: Object.freeze({observed:request('analytics.observed'),asserted:request('analytics.asserted')}),
   onChange: (callback) => {
     const listener = (_event, notice) => callback(notice);
     ipcRenderer.on('hub:change',listener);

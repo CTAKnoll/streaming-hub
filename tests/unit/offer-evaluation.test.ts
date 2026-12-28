@@ -62,3 +62,13 @@ test('OFFER-08 public Plex is not local library access',()=>{
  assert.deepEqual(evaluate([offer({serviceId:'plex',type:'free'})],ctx),[]);
  assert.equal(evaluate([offer({serviceId:'plex',type:'local',authority:'verified_local'})],ctx)[0].access,'confirmed');
 });
+
+test('OFFER-09 cross-source episode denial suppresses a show hint but not a rental or alternate service',()=>{
+ const episode={workId:'episode',seriesId:'series',editionId:null};
+ const rows=[offer({workId:'series'}),offer({id:'deny-episode',source:'first-party',slot:'other-key',
+   workId:'episode',evidence:'negative',authority:'provider'}),offer({id:'rent-episode',workId:'episode',type:'rent'})];
+ const decisions=evaluate(rows,catContext,episode);
+ assert.equal(decisions.find(o=>o.offerId===catOffer.id)?.access,'inaccessible');
+ assert.equal(decisions.find(o=>o.offerId==='rent-episode')?.cost,'additional');
+ assert.equal(evaluate([offer({workId:'series',serviceId:'hulu'})],{...catContext,serviceId:'hulu'},episode)[0].access,'unverified');
+});

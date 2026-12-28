@@ -5,5 +5,5 @@ export type CatalogPage={works:WorkSummary[];offers:OfferEvidence[];nextCursor:s
 export type CatalogReply={kind:'page';page:CatalogPage}|{kind:'error';reason:'transient'|'auth'|'limited';retryAfterMs?:number};
 export interface CatalogSource {
  readonly name:string;
- fetch(query:CatalogQuery):Promise<CatalogReply>;
+ fetch(query:CatalogQuery,signal?:AbortSignal):Promise<CatalogReply>;
 }

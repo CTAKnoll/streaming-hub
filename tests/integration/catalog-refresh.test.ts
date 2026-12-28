@@ -88,3 +88,54 @@ test('CAT identical simultaneous lookups coalesce; other lookups are bounded',as
   release();assert.equal(value(await a).status,'fresh');assert.equal(value(await b).status,'fresh');assert.equal(calls,1);
  } finally {t.cleanup();}
 });
+
+test('CAT invalid cursor cannot spend credit; source-wide Retry-After survives another query',async()=>{
+ const t=temporaryDatabase();let now=CAT_NOW;
+ try{
+  const source=new ScriptedCatalog('synthetic',[{kind:'error',reason:'limited',retryAfterMs:120_000},{kind:'page',page}]);
+  const coordinator=new CatalogRefreshCoordinator(t.db,source,{nowMs:()=>now},config);
+  assert.equal((await coordinator.refresh({...query,cursor:'not-issued'})).ok,false);
+  assert.equal(source.calls.length,0);
+  assert.equal(value(await coordinator.refresh(query)).reason,'backoff');
+  const next={...query,term:'new query'};
+  assert.equal(value(await coordinator.refresh(next)).reason,'backoff');
+  assert.equal(source.calls.length,1);
+  now+=120_000;
+  assert.equal(value(await coordinator.refresh(next)).status,'fresh');
+  assert.equal(source.calls.length,2);
+ }finally{t.cleanup();}
+});
+
+test('CAT retention and request deadline do not silently preserve active claims indefinitely',async()=>{
+ const t=temporaryDatabase();let now=CAT_NOW;
+ try{
+  let aborted=false;
+  const source={name:'synthetic',fetch(q:CatalogQuery,signal?:AbortSignal){
+   if(q.term==='movie')return Promise.resolve({kind:'page' as const,page});
+   signal?.addEventListener('abort',()=>{aborted=true;});
+   return new Promise<never>(()=>{});
+  }};
+  const c=new CatalogRefreshCoordinator(t.db,source,{nowMs:()=>now},{...config,retentionMs:2000,timeoutMs:15});
+  assert.equal(value(await c.refresh(query)).status,'fresh');
+  now+=2001;
+  assert.equal(value(await c.refresh({...query,term:'hung'})).status,'unavailable');assert.equal(aborted,true);
+  assert.equal(t.db.prepare('SELECT count(*) AS n FROM catalog_cache').get()?.n,0);
+ }finally{t.cleanup();}
+});
+
+test('CAT weekly pulse chooses one stable scope without replaying missed slots',async()=>{
+ const t=temporaryDatabase();
+ const week=7*86_400_000;
+ let now=Math.floor(CAT_NOW/week)*week;
+ try {
+  const source=new ScriptedCatalog('synthetic',[{kind:'page',page},{kind:'page',page}]);
+  const c=new CatalogRefreshCoordinator(t.db,source,{nowMs:()=>now},config);
+  value(await c.discoverDue(['US:hulu','US:prime']));
+  assert.deepEqual(source.calls.map(x=>x.scope),['US:hulu']);
+  now+=13*week+4*86_400_000;
+  const restarted=new CatalogRefreshCoordinator(t.db,source,{nowMs:()=>now},config);
+  value(await restarted.discoverDue(['US:prime','US:hulu']));
+  value(await restarted.discoverDue(['US:hulu','US:prime']));
+  assert.deepEqual(source.calls.map(x=>x.scope),['US:hulu','US:prime']);
+ }finally{t.cleanup();}
+});

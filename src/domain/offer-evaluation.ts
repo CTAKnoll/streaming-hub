@@ -12,7 +12,7 @@ function relevant(e:OfferEvidence,t:OfferTarget,c:OfferContext):boolean {
   (e.editionId===null||e.editionId===t.editionId)&&
   (e.contextId===null||e.contextId===c.contextId)&&
   (e.tier===null||c.tier===null||e.tier===c.tier)&&
-  (e.addon===null||c.addons.includes(e.addon))&&
+  (e.addon===null||e.type==='addon'||c.addons.includes(e.addon))&&
   e.observedAtMs<=c.asOfMs&&e.receivedAtMs<=c.asOfMs&&e.evidence!=='unknown';
 }
 
@@ -29,22 +29,31 @@ export const evaluateOffers:OfferEvaluator=(target,context,evidence)=>{
   // Public Plex catalog entries are not evidence of a personal library.
   if(e.serviceId==='plex'&&(e.type!=='local'||e.authority!=='verified_local'))continue;
   // A plan-specific denial cannot be applied when the plan is unknown.
-  if(negative(e,context.asOfMs)&&(e.workId!==target.workId||
-   (e.tier!==null&&context.tier===null)||
-   (e.evidence==='negative'&&(e.contextId===null&&e.tier===null||e.authority==='listing'))))continue;
-  const key=JSON.stringify([e.slot,e.type]);
+  if(negative(e,context.asOfMs)&&((e.tier!==null&&context.tier===null)||
+   (e.evidence==='negative'&&e.authority==='listing')))continue;
+  const key=JSON.stringify([e.source,e.slot,e.type,e.addon]);
   const group=groups.get(key)??[];
   group.push(e); groups.set(key,group);
  }
  const decisions:OfferDecision[]=[];
- for(const group of groups.values()){
+ const effective=[...groups.values()].map(group=>{
   // Exact work/edition and entitlement scope precede authority, then recency.
   // Within equal scope and authority a later observation supersedes a denial.
   group.sort((a,b)=>specificity(b,target)-specificity(a,target)||
    authority[b.authority]-authority[a.authority]||b.observedAtMs-a.observedAtMs||
-   b.receivedAtMs-a.receivedAtMs||a.id.localeCompare(b.id));
-  const e=group[0];
+   b.receivedAtMs-a.receivedAtMs||Number(negative(b,context.asOfMs))-Number(negative(a,context.asOfMs))||
+   a.id.localeCompare(b.id));
+  return group[0];
+ });
+ for(const e of effective){
   const denied=negative(e,context.asOfMs);
+  // A relevant authoritative negative may use a different slot than a broad listing.
+  // Do not suppress a different purchase mechanism, add-on, or independently verified local copy.
+  const blocked=!denied&&effective.some(n=>n!==e&&n.type===e.type&&n.addon===e.addon&&
+   n.workId===target.workId&&n.authority!=='listing'&&negative(n,context.asOfMs)&&
+   (n.editionId===null||n.editionId===target.editionId)&&
+   (authority[n.authority]>authority[e.authority]||specificity(n,target)>specificity(e,target)||
+    (authority[n.authority]===authority[e.authority]&&n.observedAtMs>=e.observedAtMs)));
   const stale=context.asOfMs-e.observedAtMs>context.staleAfterMs;
   const partial=e.workId!==target.workId||(target.editionId!==null&&e.editionId===null);
   const scoped=e.contextId!==null&&e.contextId===context.contextId;
@@ -54,7 +63,7 @@ export const evaluateOffers:OfferEvaluator=(target,context,evidence)=>{
    e.type==='free'||e.type==='ads'?'free':e.type==='subscription'||e.type==='local'?'included':'unknown';
   let access:OfferDecision['access'];
   let reason:string;
-  if(denied){access='inaccessible';reason='Scoped denial, removal or expiry';}
+  if(denied||blocked){access='inaccessible';reason='Scoped denial, removal or expiry';}
   else if(stale||partial||e.type==='unknown'||
    (e.type==='subscription'&&(!verified||!tierKnown))||
    (e.type==='local'&&e.authority!=='verified_local')){
@@ -62,7 +71,7 @@ export const evaluateOffers:OfferEvaluator=(target,context,evidence)=>{
   }else{access='confirmed';reason='Current relevant availability evidence';}
   if(access==='unverified'&&cost==='included')cost='unknown';
   decisions.push({offerId:e.id,serviceId:e.serviceId,editionId:e.editionId,access,cost,
-   price:stale?null:e.price,reason,asOfMs:context.asOfMs});
+   price:stale||partial||denied||blocked?null:e.price,reason,asOfMs:context.asOfMs});
  }
  return decisions.sort((a,b)=>a.offerId.localeCompare(b.offerId));
 };

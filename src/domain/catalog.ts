@@ -17,7 +17,7 @@ export const OfferDecisionSchema=z.strictObject({
 export const ProgressSnapshotSchema=z.strictObject({
  availability:z.literal('collection_unavailable'),
  started:z.literal('unknown'),completed:z.literal('unknown'),caughtUp:z.literal('unknown'),
- intended:z.strictObject({workId:WorkIdSchema,targetTitle:z.string().min(1).max(500).nullable(),
+ intended:z.strictObject({workId:WorkIdSchema,editionId:WorkIdSchema.nullable(),targetTitle:z.string().min(1).max(500).nullable(),
   positionMs:CatalogTime.nullable(),provenance:z.enum(['manual','imported','observed','unknown'])}).nullable(),
 });
 export const CatalogCardSchema=z.strictObject({
@@ -40,6 +40,12 @@ export const ObservedHistoryPageSchema=z.strictObject({
  items:z.array(z.strictObject({title:z.string().max(500).nullable(),activeMs:z.number().finite().nonnegative(),
   contentMs:CatalogTime,uniqueMs:CatalogTime,measuredCount:CatalogTime.nullable()})).max(120),
  next:WorkIdSchema.nullable(),truncated:z.boolean(),
+});
+export const AssertedHistoryPageSchema=z.strictObject({
+ items:z.array(z.strictObject({
+  workId:WorkIdSchema.nullable(),title:z.string().max(500).nullable(),atMs:CatalogTime.nullable(),source:z.enum(['imported','manual']),
+  reported:z.enum(['completed','started','last_episode','progress','unknown']),
+ })).max(20),next:WorkIdSchema.nullable(),
 });
 export type WorkSummary=z.infer<typeof WorkSummarySchema>;
 export type OfferDecision=z.infer<typeof OfferDecisionSchema>;
