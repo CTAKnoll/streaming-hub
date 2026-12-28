@@ -1,4 +1,19 @@
-# Streaming Hub — Sol M2 checkpoint
+# Streaming Hub — Sol checkpoints
+
+## M3 conditional authorization and Stage E handoff
+
+28 December 2026: the user explicitly authorized M3 WP20–23 while M2 acceptance remains open. The local `m3` branch starts at `9360da8`; the existing launcher and M2 audit working-tree changes are preserved. Stage E contracts and fakes live in `src/domain/catalog.ts`, `src/application/ports/catalog-source.ts` and `tests/support/catalog.ts`.
+
+**Checkpoint:** [M3 delivery, evidence, remaining gates and exact resume instruction](verification/m3/checkpoint.md). Application revision `d6718f2`. M2 and M3 acceptance both remain open; do not start M4.
+
+| M3 slice | M2 producer and evidence | Allowed now / missing before acceptance |
+|---|---|---|
+| WP20 | SQLite media/mapping ledger exercised in local M2; Plex mapping is fixture only. | Exact identity and sparse local reads; no assumption of commercial/source access or of verified Plex library. |
+| WP21 | Service context is real SQLite; commercial playback and entitlement confirmation are absent. | Clocked offer and refresh fixtures; no live polling, keys or paid services. |
+| WP22 | Existing launch coordinator and exact sets are locally integrated. Managed Windows ownership is unverified. | Local search, saved titles, and intended-target guidance; retain the safe, separately owned launcher fallback. |
+| WP23 | Pointers, import/correction and interval producers pass M2 local fixtures/regressions; desktop collector is inactive. | Saved exact-set intent and separately labeled history sources; no automatic review offers or complete progress/analytics claim. |
+
+### Historical M2 checkpoint
 
 **27 December 2026 · WP07–19 · engineering checkpoint; M2 acceptance OPEN**
 
