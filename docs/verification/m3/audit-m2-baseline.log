@@ -1,0 +1,148 @@
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 125 packages, and audited 126 packages in 3s
+
+25 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> htpc-kiosk-launcher@1.0.0 typecheck
+> tsc --noEmit
+
+
+> htpc-kiosk-launcher@1.0.0 test:contract
+> npm run test:unit && npm run test:integration
+
+
+> htpc-kiosk-launcher@1.0.0 test:unit
+> tsc && node --test compiled/tests/unit/*.test.js
+
+✔ CORE-02 config deterministic and rejects unsafe extra properties without overwrite (5.502681ms)
+✔ CORE-02 legacy config accepts known provider homepage and rejects execution authority (3.461688ms)
+✔ OBS-01 initial playback confirms at 15 seconds, without duplicate credit (8.75377ms)
+✔ PTR-01 seek landing and close do not confirm; exact threshold after seek (3.196489ms)
+✔ TIME-02 2x, pause and buffer, background, invalid gaps and epoch resets (3.298388ms)
+✔ PTR-01 rejects wrong intervals and prior confirmation across discontinuity (0.758098ms)
+✔ PTR-02 read-only group target, incompatible cuts, and a known unavailable successor (1.688094ms)
+✔ TIME-03 series scope change, bonus, incomplete metadata and declaration (0.300699ms)
+✔ CORE-01 fake matches shared assertions (1.724194ms)
+✔ CORE-01 faulty driver rejected (1.061496ms)
+✔ CORE-02 invalid IPC never reaches privileged handler (2.337792ms)
+✔ WIN-01 dashboard startup preselection, explicit confirm, dirty selection and no stale launch (108.039634ms)
+✔ WIN-01 dashboard keyboard back, modal cancel and focus after refresh (38.11827ms)
+✔ FIX-01 dashboard confirmation, cancel/no write, whole-launch actions and remembered choice (57.059806ms)
+✔ exact v1 JSON and CSV produce numbered preview rows with unknown fields preserved (5.332582ms)
+✔ malformed, extra, unsafe, and contradictory data are rejected without leaking input (1.539395ms)
+✔ duplicate keys reject the entire preview with the logical row number (0.351898ms)
+✔ WP16 IMP-01 UTF-8 byte limit precedes parsing (4.817084ms)
+✔ WP16 IMP-01 accepts 5,000 valid distinct rows and rejects row 5,001 independently of duplicates (67.293271ms)
+✔ WIN-01 admission, duplicate return, actual closure and stale return (6.962276ms)
+✔ WIN-01 cancellation prevents late window effects (3.714188ms)
+✔ WIN-01 timeout restores and releases admission (41.670658ms)
+✔ WIN-01 manual close and display loss restore (4.244285ms)
+✔ WIN-01 constructor recovers stale launches and failures restore (0.456398ms)
+✔ WIN-01 journal failure cannot acknowledge successful return or permit another launch (3.397089ms)
+✔ OBS-02 strict variants share a validated trace and reject unknown data and versions (16.243245ms)
+✔ WP08 OBS-03 byte limit accepts exact UTF-8 size and reports one byte overflow (26.030112ms)
+✔ WP08 OBS-03 concurrent outbox writers allocate unique sequential identities (3.476488ms)
+✔ opt out, restart, lost ack and scoped acknowledgements (24.798015ms)
+✔ bounded queue, per-stream gaps, retention and rotation (7.598875ms)
+✔ invalid capture does not enter queue; permanent rejection is counted (3.071689ms)
+✔ OBS-01 ordered four anchors and duplicate delivery (8.173972ms)
+✔ TIME-01 multiplicity, boundaries, compatible timelines and unknown runtime (0.513398ms)
+✔ TIME-02 rate, background, pause, gap and epoch (1.940693ms)
+✔ discontinuities, seek pre-anchor, assignment and clamping (10.742964ms)
+✔ CAT-01: only explicit connected local inventory can establish access (2.324692ms)
+✔ player emits strict samples without inventing transitions or missing fields (5.200083ms)
+✔ independent evidence and a new identity are required (1.001896ms)
+✔ verified window is placed, closed, and closure observed (1.520395ms)
+✔ unrelated and ambiguous windows cannot authorize close (0.292799ms)
+✔ timeout and cancellation do not claim a late arrival (0.296499ms)
+✔ PID reuse and lost display prevent effects; manual close is observed (0.375599ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 683.796978
+
+> htpc-kiosk-launcher@1.0.0 test:integration
+> tsc && node --test compiled/tests/integration/*.test.js
+
+✔ WP17 OPS-01 retains seven verified daily backups and refuses to silently drop a corrupt candidate (91.11449ms)
+✔ WP17 OPS-01 failure and sidecars preserve live DB; restore clears cache and keeps distinct service policy (55.743411ms)
+✔ REV-01: optional offers and independent explicit category evidence (23.964318ms)
+✔ REV-01: dismissal creates no rating and rejects subsequent automatic review (14.71685ms)
+✔ FIX-01 assign-first: repeated assignment and inclusion reversal restores causal pointers (75.790043ms)
+✔ FIX-01 exclude-first: repeated assignment and inclusion reversal restores causal pointers (32.26889ms)
+✔ FIX-01 later manual progress and independent reset survive correction reversals (25.396214ms)
+✔ FIX-01 repeated explicit inclusion and undo; failed apply and revoke roll back pointers (35.672579ms)
+✔ FIX-01 precedence, half-open ranges, unknown and atomic undo (28.563503ms)
+✔ portable export preserves validated manual identities per revision without exposing payloads (43.781852ms)
+✔ FIX-01 correction rolls back, exclusion is independent of attribution, undo preserves raw and manual intent (45.626745ms)
+✔ IMP-01 import identities, revisions, ambiguity and excluded exact match; explicit assertions do not create playback (31.384494ms)
+✔ OPS-01 disk backup and corrupt restore safety; restore policy and source revoked; export excludes secrets (63.046386ms)
+✔ fresh database, reopen, integrity and verified backup preserve data (23.67652ms)
+✔ upgrade a version 1 file once and preserve a verified pre-upgrade database (19.653033ms)
+✔ failed migration rolls back and incompatible versions are rejected (2.338292ms)
+✔ foreign keys and correction target constraints are enforced (8.641171ms)
+✔ event identity, sequence and ledger immutability (9.694867ms)
+✔ WP07 OBS-02 exact batch bound reaches ingest, oversize frame and over-count write nothing (425.664154ms)
+✔ WP09 OBS-05 claim provenance, expiry and limits; existing and terminal context cannot be claimed (12.623857ms)
+✔ OBS-01 on disk: kill before commit, kill after commit before ack, recover, and compare clean control (438.972809ms)
+✔ OBS-03/05 unknown same-profile stream, changed policy window, duplicate after disable and revocation (18.347538ms)
+✔ OBS-04 late boundary fills ordered evidence without rewriting raw membership; late bound data inherits correction (37.321073ms)
+✔ OBS-02 actual loopback websocket: origin, auth, version, malformed siblings, revocation and port conflict (60.014096ms)
+✔ PTR-02 shared E6/E7 playback respects confirmation, ahead solo and independent solo pointers (29.2427ms)
+✔ WP08 OBS-01/03 committed delivery with lost ACK survives queue and hub restart (111.361522ms)
+✔ WIN-01 actual journal recovers interrupted launch and commits terminal state without evidence (23.51982ms)
+✔ CORE-02 service settings and display fallback remain safe and persist (19.009935ms)
+✔ recent launch IPC reassigns all episodes, excludes and undoes without changing raw or unrelated evidence (109.288929ms)
+✔ busy, stale, untrusted and newer unobserved launch requests have no side effects (63.045186ms)
+✔ selection persistence failure rolls back the entire correction and current selection (57.085606ms)
+✔ CORE-01 shared viewer-set contract on SQLite (16.696743ms)
+✔ identity, explicit selection, reopen and archival preserve history (16.585243ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 897.574552
+
+> htpc-kiosk-launcher@1.0.0 build
+> tsc && node --check main.js && node --check preload.js && node --check compiled/src/renderer/hub.js && node build/check-production.js
+
+Production import and immutable migration checks passed
+
+> htpc-kiosk-launcher@1.0.0 test:electron-db
+> node build/run-electron-db-check.js
+
+Downloading Electron binary...
+{"electron":"43.10.1","node":"24.24.0","sqlite":"3.54.1","schema":2,"reopen":"pass"}
+✔ AUDIT correction: reassignment, exclusion, undo restores reassigned pointer (37.308773ms)
+✔ AUDIT export: unverified manual-history media identity survives export (12.166459ms)
+✔ AUDIT backup: nine days retain seven verified snapshots and preserve unrelated files (63.552284ms)
+✔ AUDIT backup failure: invalid destination leaves source facts and pointers intact (17.370941ms)
+✔ AUDIT restore: sidecar blocks replacement without modifying original bytes (33.365887ms)
+✔ AUDIT recording: global and service permissions are both required across repository instances (16.922242ms)
+✔ AUDIT selection: correction and remembered selection roll back together (23.245621ms)
+✔ AUDIT resolution: local mapping uses as-of cutoff without rewriting raw facts (16.052346ms)
+✔ AUDIT socket bounds: over-count rejected; oversized frame disconnected before insertion (75.941543ms)
+✔ AUDIT claims: wrong source, expiry, reuse, existing stream, terminal launch and offer bound (11.613461ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 313.304637

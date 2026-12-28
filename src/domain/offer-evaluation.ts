@@ -64,14 +64,14 @@ export const evaluateOffers:OfferEvaluator=(target,context,evidence)=>{
   let access:OfferDecision['access'];
   let reason:string;
   if(denied||blocked){access='inaccessible';reason='Scoped denial, removal or expiry';}
-  else if(stale||partial||e.type==='unknown'||
+  else if(stale||partial||(e.tier!==null&&context.tier===null)||e.type==='unknown'||
    (e.type==='subscription'&&(!verified||!tierKnown))||
    (e.type==='local'&&e.authority!=='verified_local')){
    access='unverified';reason='Availability or applicable access is unverified';
   }else{access='confirmed';reason='Current relevant availability evidence';}
   if(access==='unverified'&&cost==='included')cost='unknown';
   decisions.push({offerId:e.id,serviceId:e.serviceId,editionId:e.editionId,access,cost,
-   price:stale||partial||denied||blocked?null:e.price,reason,asOfMs:context.asOfMs});
+   price:stale||partial||(e.tier!==null&&context.tier===null)||denied||blocked?null:e.price,reason,asOfMs:context.asOfMs});
  }
  return decisions.sort((a,b)=>a.offerId.localeCompare(b.offerId));
 };

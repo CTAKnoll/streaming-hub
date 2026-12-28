@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('hub', Object.freeze({
   catalog: Object.freeze({search:request('catalog.search'),detail:request('catalog.detail'),open:request('catalog.open')}),
   watchlist: Object.freeze({list:request('watchlist.list'),change:request('watchlist.change')}),
   continuing: Object.freeze({list:request('continue.list')}),
-  analytics: Object.freeze({observed:request('analytics.observed'),asserted:request('analytics.asserted')}),
+  analytics: Object.freeze({observed:request('analytics.observed'),asserted:request('analytics.asserted'),summary:request('analytics.summary')}),
   onChange: (callback) => {
     const listener = (_event, notice) => callback(notice);
     ipcRenderer.on('hub:change',listener);

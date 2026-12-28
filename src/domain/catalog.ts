@@ -29,7 +29,8 @@ export const CatalogDetailSchema=CatalogCardSchema.extend({
 });
 export const WorkPageSchema=z.strictObject({items:z.array(CatalogCardSchema).max(20),next:WorkIdSchema.nullable()});
 export const ContinuePageSchema=z.strictObject({
- items:z.array(CatalogCardSchema.extend({progress:ProgressSnapshotSchema})).max(20),next:WorkIdSchema.nullable(),
+ items:z.array(CatalogCardSchema.extend({progress:ProgressSnapshotSchema,
+  nextEpisode:z.strictObject({card:CatalogCardSchema,suggested:z.boolean()}).nullable()})).max(20),next:WorkIdSchema.nullable(),
 });
 export const HistoryScopeSchema=z.discriminatedUnion('kind',[
  z.strictObject({kind:z.literal('exact'),setId:SetIdSchema}),
@@ -47,6 +48,9 @@ export const AssertedHistoryPageSchema=z.strictObject({
   reported:z.enum(['completed','started','last_episode','progress','unknown']),
  })).max(20),next:WorkIdSchema.nullable(),
 });
+export const TimelineSummarySchema=z.strictObject({limited:z.boolean(),items:z.array(
+ ObservedHistoryPageSchema.shape.items.element.extend({started:z.boolean()})
+).max(240)});
 export type WorkSummary=z.infer<typeof WorkSummarySchema>;
 export type OfferDecision=z.infer<typeof OfferDecisionSchema>;
 export type ProgressSnapshot=z.infer<typeof ProgressSnapshotSchema>;

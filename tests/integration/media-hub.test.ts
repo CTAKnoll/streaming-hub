@@ -12,6 +12,8 @@ import {Services} from '../../src/infrastructure/sqlite/services';
 import {openDatabase} from '../../src/infrastructure/sqlite/database';
 import {commitHistory} from '../../src/infrastructure/sqlite/history-import';
 import {parseHistory} from '../../src/domain/history-parser';
+import {SqliteLaunchJournal} from '../../src/infrastructure/sqlite/launch-journal';
+import {LaunchIdSchema} from '../../src/domain/contracts';
 import type {z} from 'zod';
 
 const now=fixtureTime+1000;
@@ -21,6 +23,48 @@ function driver(handlers:Partial<Handlers>) {
   dispatch(handlers as Handlers,key,value,trusted) as Promise<Result<z.infer<(typeof registry)[K]['output']>>>;
 }
 const noLaunch=()=>{throw new Error('Unexpected launch');};
+
+test('Continue shows the immediate unavailable successor at the tail without advancing or skipping over gaps',async()=>{
+ const t=temporaryDatabase();
+ try{
+  const f=await seedMediaHub(t.db);take(f.viewers.confirm(f.pair.id));
+  const call=driver(catalogHandlers(t.db,f.viewers,f.services,()=>false,noLaunch,()=>now));
+  const read=async()=>take(await call('continue.list',{setId:f.pair.id,after:null})).items[0];
+  assert.equal((await read()).nextEpisode?.suggested,false);
+  t.db.exec(`UPDATE playback_timeline SET runtime_ms=16000 WHERE id='line-e6';
+   UPDATE service SET enabled=0 WHERE id='netflix'`);
+  const atTail=await read();
+  assert.deepEqual(atTail.nextEpisode?.card.offers,[]);
+  assert.equal(atTail.nextEpisode?.card.work.id,'e7');assert.equal(atTail.nextEpisode.suggested,true);
+  assert.equal(atTail.progress.intended?.workId,'e6');assert.equal(atTail.progress.intended.positionMs,15000);
+  t.db.exec("UPDATE media_work SET canonical_order=8 WHERE id='e7'");
+  assert.equal((await read()).nextEpisode,null);
+  assert.equal(t.db.prepare('SELECT target_work_id FROM resume_pointer WHERE viewer_set_id=?').get(f.pair.id)?.target_work_id,'e6');
+ }finally{t.cleanup();}
+});
+
+test('homepage handoff journals only revalidated exact-set intent, never observed progress',async()=>{
+ const t=temporaryDatabase();
+ try{
+  const f=await seedMediaHub(t.db);
+  take(f.viewers.confirm(f.pair.id));
+  const id=LaunchIdSchema.parse('00000000-0000-4000-8000-000000000099');
+  const call=driver(catalogHandlers(t.db,f.viewers,f.services,()=>false,({serviceId},intent)=>{
+   new SqliteLaunchJournal(t.db).begin(id,{serviceId,intent,setId:f.pair.id,profileId:null,display:null,
+    command:{executable:'fixture',args:[]}},now);
+   return ok({id,state:'preparing',message:'fixture',manualClose:false});
+  },()=>now));
+  const open={setId:f.pair.id,workId:'e6',editionId:null,offerId:'show',acceptAdditionalCost:false,
+   resume:{scopeWorkId:'series',positionMs:15000}};
+  assert.equal((await call('catalog.open',{...open,resume:{...open.resume,positionMs:0}})).ok,false);
+  assert.equal((await call('catalog.open',{...open,workId:'e7'})).ok,false);
+  take(await call('catalog.open',open));
+  assert.deepEqual(t.db.prepare(`SELECT intended_work_id,intended_timeline_id,intended_position_ms,initial_viewer_set_id
+   FROM launch_session WHERE id=?`).get(id),{intended_work_id:'e6',intended_timeline_id:'line-e6',
+   intended_position_ms:15000,initial_viewer_set_id:f.pair.id});
+  assert.equal(t.db.prepare('SELECT count(*) AS n FROM playback_event').get()?.n,4);
+ }finally{t.cleanup();}
+});
 
 test('M3 watchable search, scoped episode and safe paid homepage handoff through validated IPC',async()=>{
  const t=temporaryDatabase();
@@ -117,6 +161,7 @@ test('M3 mixed evidence IPC keeps group and personal views distinct, respecting 
   const personal=(viewerId:string)=>({scope:{kind:'viewer',setId:f.solo.id,viewerId},after:null});
   assert.deepEqual(take(await call('analytics.observed',personal(f.alex))).items,observed.items);
   assert.equal((await call('analytics.observed',personal(f.blair))).ok,false);
+  assert.equal((await call('analytics.summary',{scope:personal(f.blair).scope})).ok,false);
   assert.deepEqual(take(await call('analytics.asserted',personal(f.alex))).items.map(x=>x.source),['imported','manual']);
   assert.equal(t.db.prepare('SELECT count(*) AS n FROM review_offer').get()?.n,0);
  }finally{t.cleanup();}

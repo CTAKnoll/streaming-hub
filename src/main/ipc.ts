@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {ViewerIdSchema,SetIdSchema,LaunchIdSchema,SelectionSchema,ViewerSetSchema,ViewerSchema,ServiceIdSchema,ServiceSchema,DisplaySelectionSchema,LaunchStatusSchema,ErrorSchema,fail,ok,type Result} from '../domain/contracts';
 import {category} from '../domain/category-review';
 import {AssertedHistoryPageSchema,CatalogDetailSchema,ContinuePageSchema,HistoryScopeSchema,ObservedHistoryPageSchema,WorkIdSchema,WorkPageSchema} from '../domain/catalog';
+import {TimelineSummarySchema} from '../domain/catalog';
 const empty=z.strictObject({});
 const name=z.string().trim().min(1).max(100);
 const entry=<I extends z.ZodType,O extends z.ZodType>(input:I,output:O)=>({input,output});
@@ -38,8 +39,10 @@ export const registry={
  'watchlist.change':entry(z.strictObject({setId:SetIdSchema,workId:WorkIdSchema,saved:z.boolean()}),z.boolean()),
  'continue.list':entry(scopedPage,ContinuePageSchema),
  'catalog.open':entry(z.strictObject({setId:SetIdSchema,workId:WorkIdSchema,editionId:WorkIdSchema.nullable(),offerId:WorkIdSchema,
+  resume:z.strictObject({scopeWorkId:WorkIdSchema,positionMs:z.int().nonnegative().nullable()}).optional(),
   acceptAdditionalCost:z.boolean()}),LaunchStatusSchema),
  'analytics.observed':entry(z.strictObject({scope:HistoryScopeSchema,after:WorkIdSchema.nullable()}),ObservedHistoryPageSchema),
+ 'analytics.summary':entry(z.strictObject({scope:HistoryScopeSchema}),TimelineSummarySchema),
  'analytics.asserted':entry(z.strictObject({scope:HistoryScopeSchema,after:WorkIdSchema.nullable()}),AssertedHistoryPageSchema),
 };
 export type Handlers={[K in keyof typeof registry]:(input:z.infer<(typeof registry)[K]['input']>)=>Result<z.infer<(typeof registry)[K]['output']>>|Promise<Result<z.infer<(typeof registry)[K]['output']>>>};

@@ -50,7 +50,16 @@ async function stop(name) {
  await page.getByText('Viewers confirmed.',{exact:true}).waitFor();
  await click('Media');
  await waitText('#continue-results','Episode 6 · 0:15 · observed source');
+ await page.locator('#continue-results').getByRole('button',{name:'Details: Synthetic series'}).click();
+ await page.locator('#media-detail').getByRole('button',{name:/^Open Netflix/}).click();
+ await waitText('#editor','Intended position: 0:15');
+ await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+ await page.locator('#continue-results').getByRole('button',{name:'Details: Episode 7'}).click();
+ await waitText('#media-detail','Episode 7');await page.keyboard.press('Escape');
+ assert.equal(db.prepare('SELECT target_work_id FROM resume_pointer WHERE viewer_set_id=?').get(fixture.pair.id).target_work_id,'e6');
+ pass('Manual resume guidance and immediate next episode leave stored episode unchanged');
  await waitText('#analytics-observed','0:15 active');
+ await click('Combine observed sessions');await waitText('#analytics-observed','0:15 unique, 0:00 replayed');
  assert.match(await page.locator('#analytics-status').innerText(),/Live collection unavailable/);
  pass('Confirmed pair sees stored episode and attributed observations, not a complete viewing report');
  await page.getByLabel('Search watchable titles').fill('Matinee');
@@ -94,6 +103,34 @@ async function stop(name) {
  await waitText('#watchlist-results','Confirm viewers');
  await click('Confirm viewers');await waitText('#watchlist-results','Matinee Rentals');
  pass('Watch Later persists across restart and requires renewed confirmation');
+ const term=page.getByLabel('Search watchable titles');
+ await term.fill('Matinee');await click('Search');await waitText('#catalog-results','Matinee Rentals');
+ await term.fill('   ');await click('Search');
+ assert.equal(await page.locator('#catalog-results button').count(),0,'blank submission retained actionable stale search hits');
+ pass('Blank search clears previous actionable hits');
+ await page.locator('#watchlist-results').getByRole('button',{name:'Details: Matinee Rentals'}).click();
+ await page.locator('#media-detail').getByRole('button',{name:/^Open Prime Video · Additional cost/}).click();
+ db.prepare(`INSERT INTO offer_observation(id,source_name,source_offer_key,service_id,work_id,edition_id,region,
+  offer_type,availability_evidence,observed_at_ms,received_at_ms,provenance_json,supersedes_id)
+  SELECT 'expired-rent',source_name,source_offer_key,service_id,work_id,edition_id,region,offer_type,
+  'expired',?,?,provenance_json,id FROM offer_observation WHERE id='rent'`).run(now,now);
+ await click('Open homepage');await waitText('#editor-error','This offer is no longer available');
+ assert.equal(count('launch_session'),1);
+ await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+ pass('An offer expiring during confirmation cannot start a launch');
+ await click('Remove Matinee Rentals');await waitText('#watchlist-results','No saved titles');
+ assert.equal(count('watchlist_entry'),0);
+ pass('Remove updates the visible list and durable exact-set entry');
+ await page.getByLabel('History scope').focus();
+ await page.evaluate(()=>{
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  buttons[13].pressed=true;
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{connected:true,buttons,axes:[0,0]}]});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{buttons[13].pressed=false;}));
+ });
+ await page.waitForFunction(()=>document.querySelector('#analytics-viewer').selectedIndex===1);
+ await waitText('#analytics-asserted','manual · reported progress');
+ pass('Controller scope change refreshes the actual individual history');
  assert.deepEqual(errors,[]);
  await stop('restart');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{

@@ -6,6 +6,8 @@
 
 **Checkpoint:** [M3 delivery, evidence, remaining gates and exact resume instruction](verification/m3/checkpoint.md). Application revision `d6718f2`. M2 and M3 acceptance both remain open; do not start M4.
 
+**Subsequent branch and spec audit:** [checkpoint claim audit](verification/m3/claim-audit.md). The previously uncommitted browser and audit work is preserved on `m3` at `8aeeb45`. The clean M2 baseline has 33 integration tests; 35 included the browser work. The follow-up adds durable media launch intent, adjacent episode guidance, combined observed coverage on small ledgers and expanded actual-app UI probes.
+
 | M3 slice | M2 producer and evidence | Allowed now / missing before acceptance |
 |---|---|---|
 | WP20 | SQLite media/mapping ledger exercised in local M2; Plex mapping is fixture only. | Exact identity and sparse local reads; no assumption of commercial/source access or of verified Plex library. |

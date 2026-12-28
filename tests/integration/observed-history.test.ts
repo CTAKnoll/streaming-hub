@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {temporaryDatabase} from '../support/database';
 import {fixtureObservationApp, seedObservation, seedBinding, fixtureTime, launchId} from '../support/observation-db';
 import {observation} from '../support/observation';
-import {observedHistory} from '../../src/infrastructure/sqlite/observed-history';
+import {observedHistory,timelineSummary} from '../../src/infrastructure/sqlite/observed-history';
 import {correct} from '../../src/infrastructure/sqlite/corrections';
 import {openDatabase} from '../../src/infrastructure/sqlite/database';
 import {ObservedHistoryPageSchema} from '../../src/domain/catalog';
@@ -56,6 +56,11 @@ test('a bounded suffix never reports a guessed completion', async () => {
     assert.equal(page.truncated,true);
     assert.equal(page.items[0].uniqueMs,595000);
     assert.equal(page.items[0].measuredCount,null);
+    // Preserve page access but decline a whole-ledger rollup once its scan bound is exceeded.
+    t.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<24)
+      INSERT INTO source_stream SELECT 'extra-'||i,(SELECT source_id FROM source_stream LIMIT 1),'empty-'||i,1 FROM n`);
+    assert.deepEqual(timelineSummary(t.db,{kind:'exact',setId:'alice-solo'} as HistoryScope,fixtureTime),
+      {limited:true,items:[]});
   } finally {t.cleanup();}
 });
 
@@ -86,5 +91,14 @@ test('stream pagination does not attribute an unrelated player or bridge a media
     } while (next);
     assert.equal(pages,2);
     assert.deepEqual(items,[{title:'Episode 6',activeMs:5000,contentMs:5000,uniqueMs:5000,measuredCount:0}]);
+    // A second player's matching title alone did not earn credit. Explicitly assigning
+    // its intervals now counts a replay without doubling unique content.
+    const adjustment=correct(t.db,{operation:'assign_attribution',target:{kind:'event',id:other[0].eventId},viewerSetId:'alice-solo'},fixtureTime);
+    correct(t.db,{operation:'assign_attribution',target:{kind:'event',id:other[1].eventId},viewerSetId:'alice-solo'},fixtureTime);
+    assert.deepEqual(timelineSummary(t.db,scope,fixtureTime),{limited:false,items:[
+     {title:'Episode 6',activeMs:10000,contentMs:10000,uniqueMs:5000,measuredCount:0,started:false}
+    ]});
+    correct(t.db,{operation:'revoke',correctionId:adjustment},fixtureTime);
+    assert.equal(timelineSummary(t.db,scope,fixtureTime).items[0].contentMs,5000);
   } finally {t.cleanup();}
 });

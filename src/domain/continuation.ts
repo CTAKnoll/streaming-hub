@@ -26,6 +26,10 @@ export type TerminalHint = {
   intentId:string; kind:'ended'|'credits_reached'|'skip_credits'|'next_episode';
   nextWorkId?:string;
 };
+export function nearTail(positionMs:number|null,runtimeMs:number|null){
+  return positionMs!==null&&runtimeMs!==null&&runtimeMs>0&&positionMs>0&&runtimeMs>=positionMs&&
+    runtimeMs-positionMs<=Math.min(15000,Math.floor(runtimeMs/10));
+}
 export function suggestedTarget(input:{
   stored:ResumeTarget; viewerSetId:string; intentId:string; runtimeMs:number|null;
   next:{target:ResumeTarget;available:boolean|null}|null; hints:readonly TerminalHint[];
@@ -37,8 +41,7 @@ export function suggestedTarget(input:{
     next.target.scopeWorkId!==stored.scopeWorkId)return stay;
   const hint=input.hints.find(h=>h.viewerSetId===input.viewerSetId && h.intentId===input.intentId &&
     h.workId===stored.workId && h.timelineId===stored.timelineId && (h.kind!=='next_episode'||h.nextWorkId===next.target.workId));
-  const near=runtimeMs!==null && runtimeMs>0 && stored.positionMs>0 &&
-    runtimeMs-stored.positionMs>=0 && runtimeMs-stored.positionMs<=Math.min(15000,Math.floor(runtimeMs/10));
+  const near=nearTail(stored.positionMs,runtimeMs);
   return hint||near ? {target:{...next.target,positionMs:0},reason:hint?.kind??'near_tail',available:next.available} as const : stay;
 }
 

@@ -5,7 +5,10 @@ const terminal=new Set(['completed','failed','interrupted']);
 export class SqliteLaunchJournal implements LaunchJournal{
  constructor(private db:SqliteDatabase){}
  begin(id:LaunchId,input:LaunchInput,at:number){this.db.transaction(()=>{
- this.db.prepare("INSERT INTO launch_session(id,service_id,service_profile_id,initial_viewer_set_id,state,started_at_ms) VALUES(?,?,?,?,'preparing',?)").run(id,input.serviceId,input.profileId,input.setId,at);
+ const intent=input.intent;
+ this.db.prepare(`INSERT INTO launch_session(id,service_id,service_profile_id,initial_viewer_set_id,state,started_at_ms,
+ intended_work_id,intended_edition_id,intended_timeline_id,intended_position_ms) VALUES(?,?,?,?,'preparing',?,?,?,?,?)`)
+ .run(id,input.serviceId,input.profileId,input.setId,at,intent?.workId??null,intent?.editionId??null,intent?.timelineId??null,intent?.positionMs??null);
  this.db.prepare("INSERT INTO launch_transition(launch_id,state,occurred_at_ms) VALUES(?,'preparing',?)").run(id,at);
  })();}
  transition(id:LaunchId,state:Exclude<State,'idle'|'preparing'>,at:number,reason:string){this.db.transaction(()=>{

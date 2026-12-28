@@ -17,7 +17,7 @@ type HubAPI = {
    catalog?:{search:HubRequest<'catalog.search'>;detail:HubRequest<'catalog.detail'>;open:HubRequest<'catalog.open'>};
    watchlist?:{list:HubRequest<'watchlist.list'>;change:HubRequest<'watchlist.change'>};
    continuing?:{list:HubRequest<'continue.list'>};
-   analytics?:{observed:HubRequest<'analytics.observed'>;asserted:HubRequest<'analytics.asserted'>};
+   analytics?:{observed:HubRequest<'analytics.observed'>;asserted:HubRequest<'analytics.asserted'>;summary:HubRequest<'analytics.summary'>};
  onChange(callback:(notice:{kind:'launch'|'selection'|'settings'|'display',id?:string})=>void):()=>void;
 };
 interface Window {hub?:HubAPI}
@@ -174,7 +174,7 @@ interface Window {hub?:HubAPI}
    if(focus)restoreFocus(detailFocus);
    detailFocus=null;
   }
-  async function detailMedia(id:string,key:string,position?:number|null,editionId:string|null=null) {
+  async function detailMedia(id:string,key:string,position?:number|null,editionId:string|null=null,resumeScope?:string) {
    if(!catalog||!watchlist)return;
    const epoch=++detailEpoch,setId=currentSet();
    const detail=await call(catalog.detail({workId:id,editionId}));
@@ -195,11 +195,13 @@ interface Window {hub?:HubAPI}
      if(!setId||setId!==currentSet()||active()){say('Confirm viewers before launching.');return;}
      edit('Open service homepage?',()=>{
       mediaText($('editor-fields'),`Find “${detail.work.title}”${edition||intendedEdition?' · '+(edition??intendedEdition)?.label:''} manually on the service homepage. This does not start the title or seek.`);
+      if(position!=null)mediaText($('editor-fields'),`Intended position: ${formatPosition(position)}. Seek manually.`);
       if(offer.cost==='additional')mediaText($('editor-fields'),'Additional cost may apply. The hub will not buy, rent, or subscribe.');
       return null;
      },()=>async()=>{
       if(setId!==currentSet()||active())return false;
-      const started=await call(catalog.open({setId,workId:detail.work.id,editionId,offerId:offer.offerId,acceptAdditionalCost:offer.cost==='additional'}));
+      const started=await call(catalog.open({setId,workId:detail.work.id,editionId,offerId:offer.offerId,acceptAdditionalCost:offer.cost==='additional',
+       ...(resumeScope?{resume:{scopeWorkId:resumeScope,positionMs:position??null}}:{})}));
       if(!started)return false;launch=started;renderLaunch();return true;
      });
      $('editor-form').querySelector<HTMLButtonElement>('button[type=submit]')!.textContent='Open homepage';
@@ -227,7 +229,7 @@ interface Window {hub?:HubAPI}
    mediaText(row,card.work.title+(card.work.year?` (${card.work.year})`:'')+
     (offers.length?' · '+offers.map(offerLabel).join(' / '):
      card.offers.some(o=>o.access==='inaccessible')?' · Inaccessible':' · No eligible availability evidence'),'span');
-   if(id)row.append(button('Details: '+card.work.title,key,()=>detailMedia(id,key,position,editionId)));
+   if(id)row.append(button('Details: '+card.work.title,key,()=>detailMedia(id,key,position,editionId,prefix==='continue-'?card.work.id:undefined)));
    parent.append(row);return row;
   }
   function more(parent:HTMLElement,next:string|null,after:string|null,key:string,fetch:(after:string|null)=>unknown) {
@@ -235,12 +237,13 @@ interface Window {hub?:HubAPI}
    if(next)parent.append(button('Next page',key+'-next',()=>fetch(next)));
   }
   async function runSearch(after:string|null=null) {
-   if(!catalog||!searchTerm)return;
    const epoch=++searchEpoch,term=searchTerm;
+   if(!catalog||!term){clear('catalog-results');return;}
    const result=await call(catalog.search({term,after}));
-   if(!result||epoch!==searchEpoch||route!=='media')return;
+   if(epoch!==searchEpoch||route!=='media')return;
    const key=keyOf(document.activeElement as HTMLElement);
    const box=clear('catalog-results');
+   if(!result){mediaText(box,'Search unavailable. Try again.');return;}
    if(!result.items.length)mediaText(box,result.next?'No eligible results on this page.':'No eligible results.');
    for(const card of result.items)mediaCard(box,card,'search-');
    more(box,result.next,after,'search',runSearch);
@@ -282,12 +285,19 @@ interface Window {hub?:HubAPI}
      const row=mediaCard(continueBox,card,'continue-',intent?.workId??null,intent?.positionMs,intent?.editionId);
      mediaText(row,intent?`${intent.targetTitle??'Unknown title'}${intent.positionMs===null?'':' · '+formatPosition(intent.positionMs)} · ${intent.provenance} source`:
       'Stored target could not be resolved. No next episode inferred.');
+     if(card.nextEpisode){
+      mediaText(row,card.nextEpisode.suggested?'Suggested next episode · start at 0:00 (saved position unchanged)':'Next episode · optional manual navigation');
+      mediaCard(row,card.nextEpisode.card,'next-');
+     }
     }
     more(continueBox,cont.next,continueAfter,'continue',after=>refreshSavedMedia(watchAfter,after));
    }else mediaText(continueBox,'Saved targets unavailable.');
    if(key&&document.activeElement===document.body)restoreFocus(key);
   }
   const searchForm=document.getElementById('catalog-search') as HTMLFormElement|null;
+  if(searchForm)$('catalog-term').oninput=()=>{
+   if(!$<HTMLInputElement>('catalog-term').value.trim()){searchTerm='';void runSearch();}
+  };
   if(searchForm)searchForm.onsubmit=e=>{
    e.preventDefault();searchTerm=$<HTMLInputElement>('catalog-term').value.trim();void runSearch();
   };
@@ -314,10 +324,21 @@ interface Window {hub?:HubAPI}
     call(connected.analytics.observed({scope,after:observedAfter})),call(connected.analytics.asserted({scope,after:assertedAfter})),
    ]);
    if(route!=='media'||epoch!==analyticsEpoch||setId!==currentSet())return;
-   if(!observed||!observed.items.length)mediaText(observedBox,'No attributable measured intervals on this page. Viewing remains unknown.');
-   if(!asserted||!asserted.items.length)mediaText(assertedBox,'No included imported or manual assertions on this page.');
+   if(!observed)mediaText(observedBox,'Measured history unavailable.');
+   else if(!observed.items.length)mediaText(observedBox,'No attributable measured intervals on this page. Viewing remains unknown.');
+   if(!asserted)mediaText(assertedBox,'Reported history unavailable.');
+   else if(!asserted.items.length)mediaText(assertedBox,'No included imported or manual assertions on this page.');
    if(observed?.truncated)mediaText(observedBox,'Some streams exceeded the analysis limit. Results are incomplete.');
-   for(const row of observed?.items??[])mediaText(observedBox,`${row.title??'Unknown title'} · ${formatPosition(row.activeMs)} active · ${formatPosition(row.contentMs)} played content · ${formatPosition(row.uniqueMs)} unique content (per stream/timeline)${row.measuredCount?' · '+row.measuredCount+' measured viewing(s) in this evidence':' · completion unknown'}`);
+   for(const row of observed?.items??[])mediaText(observedBox,`${row.title??'Unknown title'} · ${formatPosition(row.activeMs)} active · ${formatPosition(row.contentMs)} played content · ${formatPosition(row.uniqueMs)} unique content (per stream/timeline)${row.measuredCount!==null?' · '+row.measuredCount+' measured viewing(s) in this evidence':' · completion unknown'}`);
+   const summary=document.createElement('div');
+   observedBox.append(button('Combine observed sessions','analytics-summary',async()=>{
+    const result=await call(connected.analytics!.summary({scope}));
+    if(route!=='media'||epoch!==analyticsEpoch||setId!==currentSet())return;
+    summary.replaceChildren();
+    if(!result||result.limited){mediaText(summary,result?'Ledger exceeds the combined analysis limit. Use the interval pages.':'Combined history unavailable.');return;}
+    if(!result.items.length)mediaText(summary,'No attributable measured coverage.');
+    for(const r of result.items)mediaText(summary,`${r.title??'Unknown title'} · same timeline across sessions: ${formatPosition(r.uniqueMs)} unique, ${formatPosition(r.contentMs-r.uniqueMs)} replayed content · ${r.started?'started threshold met':'started threshold not established'} · ${r.measuredCount===null?'completion unknown':r.measuredCount+' measured viewing(s)'}`);
+   }),summary);
    for(const [i,row] of (asserted?.items??[]).entries()){
     const line=mediaText(assertedBox,`${row.title??'Unknown title'} · ${row.source} · reported ${row.reported.replaceAll('_',' ')}${row.atMs===null?' · viewing time unknown':' · '+new Date(row.atMs).toLocaleDateString()}`);
     const id=row.workId,key='asserted-detail-'+i;
@@ -347,7 +368,7 @@ interface Window {hub?:HubAPI}
  let prior:boolean[]=[],lastDir='',repeatAt=0;
  function poll(now:number){let pad:Gamepad|null|undefined;try{pad=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected);}catch{}if(pad){const pressed=(i:number)=>!!pad?.buttons[i]?.pressed;const x=pressed(14)?-1:pressed(15)?1:Math.abs(pad.axes[0]??0)>.55?Math.sign(pad.axes[0]):0;const y=pressed(12)?-1:pressed(13)?1:Math.abs(pad.axes[1]??0)>.55?Math.sign(pad.axes[1]):0;const dx=x&&Math.abs(pad.axes[0]??0)>=Math.abs(pad.axes[1]??0)?x:y?0:x,dy=dx?0:y;const key=dx||dy?dx+','+dy:'';
   if(key&&(key!==lastDir||now>=repeatAt)){const focused=document.activeElement as HTMLElement;
-   if(focused.tagName==='SELECT'&&dy){const sel=focused as HTMLSelectElement;sel.selectedIndex=Math.max(0,Math.min(sel.options.length-1,sel.selectedIndex+dy));}
+   if(focused.tagName==='SELECT'&&dy){const sel=focused as HTMLSelectElement,previous=sel.selectedIndex;sel.selectedIndex=Math.max(0,Math.min(sel.options.length-1,previous+dy));if(sel.selectedIndex!==previous)sel.dispatchEvent(new Event('change',{bubbles:true}));}
    else move(dx,dy);repeatAt=now+(key===lastDir?150:350);}lastDir=key;
   if(prior.length&&pressed(0)&&!prior[0]){const el=document.activeElement as HTMLElement;if(el.tagName==='BUTTON'||(el as HTMLInputElement).type==='checkbox')el.click();}
  if(prior.length&&pressed(1)&&!prior[1])back();prior=pad.buttons.map(x=>x.pressed);}else{prior=[];lastDir='';}requestAnimationFrame(poll);}

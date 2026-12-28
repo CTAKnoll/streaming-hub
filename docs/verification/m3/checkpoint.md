@@ -1,5 +1,7 @@
 # M3 checkpoint — conditional implementation, acceptance open
 
+**Follow-up:** [independent claim audit, corrections, reruns and spec gaps](claim-audit.md). The tables below describe the original checkpoint.
+
 **28 December 2026 · branch `m3` · M3 application revision `d6718f2` · M2 baseline `9360da8`**
 
 The user explicitly authorized WP20–23 while M2 collection acceptance remained open. M3 adds a Media screen, local positive-evidence search, detail and offer badges, exact-set Watch Later, saved Continue targets, and separate observed versus asserted history. On a database without local offer evidence, ordinary search correctly returns no results. There is no live catalog feed or live desktop collector. No automatic review offers are enabled. Nothing here certifies everyday use.

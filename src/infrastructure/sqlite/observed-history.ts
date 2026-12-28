@@ -7,6 +7,7 @@ import {effectiveTrace} from './observations';
 // One stream per page bounds both SQLite work and the number of possible rows.
 // A capped trace is a suffix: no edge is invented at its first anchor.
 const eventCap = 120;
+type Groups=Map<string,{work:string;timeline:string;intervals:PlayedInterval[]}>;
 
 export function observedHistory(db: SqliteDatabase, scope: HistoryScope, after: string | null,
   atMs: number): ObservedHistoryPage {
@@ -24,8 +25,15 @@ export function observedHistory(db: SqliteDatabase, scope: HistoryScope, after: 
   const trace = effectiveTrace(db,stream,atMs,eventCap+1);
   const truncated = trace.length > eventCap;
   const anchors = truncated ? trace.slice(1) : trace;
+  const groups:Groups=new Map();
+  collect(db,scope,anchors,groups);
+  const items=metrics(db,groups,truncated).map(({started,...row})=>row);
+  return {availability:'collection_unavailable',items,
+    next:streams.length > 1 ? Buffer.from(stream).toString('base64url') : null,truncated};
+}
+
+function collect(db:SqliteDatabase,scope:HistoryScope,anchors:ReturnType<typeof effectiveTrace>,groups:Groups) {
   const byEvent = new Map(anchors.map(row => [row.anchor.event.eventId,row]));
-  const groups = new Map<string,{work:string; timeline:string; intervals:PlayedInterval[]}>();
   const memberships = new Map<string,boolean>();
   for (const interval of deriveIntervals(anchors.map(row => row.anchor))) {
     const set = interval.assignment.viewerSetId;
@@ -46,15 +54,32 @@ export function observedHistory(db: SqliteDatabase, scope: HistoryScope, after: 
     group.intervals.push(interval);
     groups.set(key,group);
   }
-  const items = [...groups.values()].map(group => {
+}
+function metrics(db:SqliteDatabase,groups:Groups,truncated:boolean) {
+  return [...groups.values()].map(group => {
     const info = db.prepare(`SELECT w.title,t.runtime_ms FROM media_work w
       JOIN playback_timeline t ON t.id=? WHERE w.id=?`).get(group.timeline,group.work);
     const runtime = typeof info?.runtime_ms === 'number' ? info.runtime_ms : null;
     const coverage = measureCoverage(group.intervals,group.timeline,runtime);
     return {title:typeof info?.title === 'string' ? info.title.slice(0,500) : null,
       activeMs:coverage.activeMs,contentMs:coverage.playedMs,uniqueMs:coverage.uniqueMs,
-      measuredCount:truncated ? null : coverage.measuredCount};
+      started:coverage.started,measuredCount:truncated ? null : coverage.measuredCount};
   });
-  return {availability:'collection_unavailable',items,
-    next:streams.length > 1 ? Buffer.from(stream).toString('base64url') : null,truncated};
+}
+
+/** On-demand rollup of local evidence. Decline the rollup rather than passing off
+ * a bounded suffix as lifetime coverage. Larger ledgers retain paginated detail. */
+export function timelineSummary(db:SqliteDatabase,scope:HistoryScope,atMs:number){
+  const budget=240,streamBudget=24;
+  const streams=db.prepare('SELECT id FROM source_stream ORDER BY id LIMIT ?').all(streamBudget+1);
+  if(streams.length>streamBudget)return {limited:true,items:[]};
+  let remaining=budget;
+  const groups:Groups=new Map();
+  for(const stream of streams){
+    const anchors=effectiveTrace(db,String(stream.id),atMs,remaining+1);
+    if(anchors.length>remaining)return {limited:true,items:[]};
+    remaining-=anchors.length;
+    collect(db,scope,anchors,groups);
+  }
+  return {limited:false,items:metrics(db,groups,false)};
 }

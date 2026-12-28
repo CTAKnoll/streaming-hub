@@ -2,7 +2,7 @@ import {app,BrowserWindow,globalShortcut,ipcMain,screen} from 'electron';
 import {join,dirname,resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {randomUUID} from 'node:crypto';import {mkdirSync,existsSync} from 'node:fs';
 import {dispatch,registry,type Handlers} from './ipc';import {applyDisplay,displays} from './display-electron';
 import {historyHandlers} from './history';
-import {catalogHandlers} from './catalog';
+import {catalogHandlers,type StartMedia} from './catalog';
 import {scheduleBackups} from './backup-schedule';
 import {openDatabase} from '../infrastructure/sqlite/database';import {Services} from '../infrastructure/sqlite/services';import {Viewers} from '../infrastructure/sqlite/viewers';import {DisplayPreference} from '../infrastructure/sqlite/display';import {SqliteLaunchJournal} from '../infrastructure/sqlite/launch-journal';import {ManualSupervisor} from '../infrastructure/playback/manual-supervisor';import {defaultBrowser} from '../infrastructure/playback/browsers';import {ManagedLaunchCoordinator} from '../application/launch-coordinator';import {loadConfig,writeConfig} from '../infrastructure/config';import {readLegacyConfig} from '../infrastructure/legacy-config';import {fail,ok,LaunchIdSchema,type LaunchStatus} from '../domain/contracts';
 export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean){
@@ -41,9 +41,17 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  },{clock:{nowMs:Date.now},id:()=>LaunchIdSchema.parse(randomUUID()),windowMs:cfg.launch.windowMs,closeMs:cfg.launch.closeMs});
  const busy=()=>['preparing','waiting_window','active','return_requested','waiting_close','restoring'].includes(coordinator.status().state);
  const notifySelection=<T extends {ok:boolean}>(v:T)=>{if(v.ok)notify({kind:'selection'});return v;};
+ const start:StartMedia=({serviceId},intent)=>{
+  if(busy())return fail('BUSY','A launch is already active');
+  if(smoke)return fail('UNSUPPORTED','Launch disabled in smoke mode');
+  const s=viewers.current();if(!s.ok||!s.value.confirmed||!s.value.set)return fail('INVALID_INPUT','Confirm viewers before launching');
+  const c=services.command(serviceId,browser?.id==='edge'?profileRoot:managedRoot,browser);if(!c.ok)return c;
+  const display=target().selected;activeDisplay=display?.id??null;
+  return coordinator.start({serviceId,profileId:c.value.profileId,setId:s.value.set.id,command:c.value.command,display,intent});
+ };
   const handlers:Handlers={
    ...historyHandlers(db,win,viewers,busy,()=>notify({kind:'selection'}),smoke),
-   ...catalogHandlers(db,viewers,services,busy,input=>handlers['launch.start'](input)),
+   ...catalogHandlers(db,viewers,services,busy,start),
  'viewer.list':()=>viewers.list(),
  'viewer.create':({name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.create(name)),
  'viewer.rename':({id,name})=>busy()?fail('BUSY','Return before editing viewers'):notifySelection(viewers.rename(id,name)),
@@ -55,14 +63,7 @@ export function compose(win:BrowserWindow,root:string,data:string,smoke:boolean)
  'service.configure':(input)=>{if(busy())return fail('BUSY','Return before changing settings');const r=services.configure(input);if(r.ok)notify({kind:'settings'});return r;},
  'display.list':()=>ok(target()),
  'display.select':({id})=>{if(busy())return fail('BUSY','Return before changing display');const r=pref.select(id,displays());if(r.ok){if(!smoke)applyDisplay(win,r.value.selected);notify({kind:'display'});}return r;},
- 'launch.start':({serviceId})=>{
-  if(busy())return fail('BUSY','A launch is already active');
-  if(smoke)return fail('UNSUPPORTED','Launch disabled in smoke mode');
-  const s=viewers.current();if(!s.ok||!s.value.confirmed||!s.value.set)return fail('INVALID_INPUT','Confirm viewers before launching');
-  const c=services.command(serviceId,browser?.id==='edge'?profileRoot:managedRoot,browser);if(!c.ok)return c;
-  const display=target().selected;activeDisplay=display?.id??null;
-  return coordinator.start({serviceId,profileId:c.value.profileId,setId:s.value.set.id,command:c.value.command,display});
- },
+ 'launch.start':start,
  'launch.return':({id})=>coordinator.return(id),'launch.status':()=>ok(coordinator.status())
  };
  const expected=pathToFileURL(join(root,'renderer','index.html')).href;

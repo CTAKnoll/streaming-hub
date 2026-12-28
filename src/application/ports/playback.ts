@@ -11,7 +11,8 @@ export interface WindowSupervisor {
  requestCloseOwnedWindow(window:OwnedWindow):Promise<Result<null>>;
  observeOwnedWindowClosed(window:OwnedWindow,deadlineMs:number,signal:AbortSignal):Promise<Result<null>>;
 }
-export interface LaunchInput {serviceId:ServiceId;profileId:ProfileId|null;setId:SetId;command:LaunchCommand;display:Display|null}
+export interface LaunchIntent {workId:string;editionId:string|null;timelineId:string|null;positionMs:number|null}
+export interface LaunchInput {serviceId:ServiceId;profileId:ProfileId|null;setId:SetId;command:LaunchCommand;display:Display|null;intent?:LaunchIntent}
 export interface LaunchJournal {begin(id:LaunchId,input:LaunchInput,at:number):void;transition(id:LaunchId,state:Exclude<State,'idle'|'preparing'>,at:number,reason:string):void;recover(at:number):void}
 export interface Dashboard {hide():void;restore():void;notify(status:LaunchStatus):void}
 export interface LaunchCoordinator {start(input:LaunchInput):Promise<Result<LaunchStatus>>;return(id:LaunchId):Promise<Result<LaunchStatus>>;status():LaunchStatus;displayLost():void}

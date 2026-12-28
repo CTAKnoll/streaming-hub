@@ -57,6 +57,14 @@ test('OFFER-07 parent series and unspecified edition only imply unverified scope
  assert.equal(evaluate([offer({type:'free'})],catContext,{...target,editionId:'edition'})[0].access,'unverified');
 });
 
+test('tier-specific promotion with an unknown household plan does not promise its price or access',()=>{
+ const promo=offer({tier:'premium',type:'rent',price:{minorUnits:99,currency:'USD'}});
+ const [unknown]=evaluate([promo],{...catContext,tier:null});
+ assert.deepEqual([unknown.access,unknown.cost,unknown.price],['unverified','additional',null]);
+ const [matched]=evaluate([promo],{...catContext,tier:'premium'});
+ assert.deepEqual([matched.access,matched.price],['confirmed',promo.price]);
+});
+
 test('OFFER-08 public Plex is not local library access',()=>{
  const ctx={...catContext,serviceId:'plex' as const};
  assert.deepEqual(evaluate([offer({serviceId:'plex',type:'free'})],ctx),[]);
